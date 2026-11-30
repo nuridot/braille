@@ -138,7 +138,7 @@ def translate(text: str, etype: str = "text", hlevel: int = 0,
     if bare in RULE_TAGS or bare in (PAGE_BREAK_TAG, CHAPTER_TAG):
         # 조판 태그만 든 요소. 줄 태그는 32칸 미리보기(조판은 `opts.cols` 로 다시 펼친다), 면 넘김 표식은 빈 점자.
         return {"cells": rule_line(bare) if bare in RULE_TAGS else "", "breaks": [],
-                "prefix_rows": 0, "suffix_rows": 0, "rule_trail": [],
+                "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [], "rule_trail": [],
                 "dropped": [], "blocked": False, "unknown_tags": []}
     unknown = _unknown_tags(text)
     align_src = _HEADER_RE.sub("", text)          # 머리말 안 정렬 태그는 머리말 것이라 줄 정렬에서 뺀다
@@ -177,8 +177,10 @@ def translate(text: str, etype: str = "text", hlevel: int = 0,
 
     def _finish(fe) -> dict:
         if fe is None:                   # 내용이 없는 요소는 flatten_elements 가 담지 않는다
-            return {"cells": "", "breaks": [], "prefix_rows": 0, "suffix_rows": 0, "rule_trail": [], **out}
-        res = _unslot({**_body(fe, fe.text, fe.breaks, blank_lines), "rule_trail": _trail(fe, blank_lines), **out})
+            return {"cells": "", "breaks": [], "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [],
+                    "rule_trail": [], **out}
+        res = _unslot({**_body(fe, fe.text, fe.breaks, blank_lines, getattr(fe, "formula_spans", ())),
+                       "rule_trail": _trail(fe, blank_lines), **out})
         if align_src is not None:
             rows = line_alignment(align_src, res["cells"], res["prefix_rows"] if blank_lines else 0)
             if rows is not None:
@@ -322,7 +324,7 @@ def table(source: str, render_mode: str = "", tn_text: str = "", box_level: int 
 
     def _finish(fe) -> dict:
         if fe is None:
-            return {"cells": "", "breaks": [], "prefix_rows": 0, "suffix_rows": 0,
+            return {"cells": "", "breaks": [], "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [],
                     "rule_trail": [], "drafts": [], **out}
         drafts = [{"render_mode": d.render_mode, "label": d.label, **_body(fe, t, b, blank_lines)}
                   for d, t, b in zip(bo.drafts, fe.draft_texts, fe.draft_breaks)]
@@ -392,8 +394,12 @@ def _run(opt: LLMOutput, translate_one, etype: str, hlevel: int,
                                reading_order=order, heading_level=hlevel)
 
 
-def _body(fe, text: str, breaks, blank_lines: bool = False) -> dict:
-    """요소 통 문자열 → `cells` · `breaks` · `prefix_rows` · `suffix_rows`.
+def _body(fe, text: str, breaks, blank_lines: bool = False, spans=()) -> dict:
+    """요소 통 문자열 → `cells` · `breaks` · `prefix_rows` · `suffix_rows` · `formula_spans`.
+
+    `formula_spans` 는 `cells` 안 수식 구간이다. 반열린 `[시작, 끝)`(끝 칸은 안 듦), 좌표는 점역 뒤 점자 통 문자열(`cells`)
+    칸 번호다(3.4.54, #146 · AI #1922). 접는 쪽이 이 안에서 강제로 자르면
+    줄 끝에 식의 연결표 ⠠ 를 단다(「수학 점자」 제66항, `assist.wrap`). `breaks` 와 같은 셈으로 당긴다. 표 · 초안은 빈 목록.
 
     `blank_lines` 면 이 요소 몫의 앞 · 뒤 빈 줄(`prefix` · `suffix`)을 싣는다. 앞 빈 줄은 개행 그대로, 뒤 빈 줄은 '줄 끝내기'
     개행 하나를 더 둔다 — 앱 조립(`compose_editor`)과 엔진 조판(`build_pages`)이 둘 다 끝 개행 하나를 마지막 줄을 끝내는
@@ -411,10 +417,11 @@ def _body(fe, text: str, breaks, blank_lines: bool = False) -> dict:
     pre, suf = len(fe.prefix), max(0, len(fe.suffix) - 1)
     if blank_lines:
         return {"cells": text if len(fe.suffix) > 1 else text[:len(text) - len(fe.suffix)],
-                "breaks": list(breaks), "prefix_rows": pre, "suffix_rows": suf}
+                "breaks": list(breaks), "prefix_rows": pre, "suffix_rows": suf,
+                "formula_spans": [[a, z] for a, z in spans]}
     n = len(fe.prefix)
     return {"cells": text[n:len(text) - len(fe.suffix)], "breaks": [b - n for b in breaks],
-            "prefix_rows": pre, "suffix_rows": suf}
+            "prefix_rows": pre, "suffix_rows": suf, "formula_spans": [[a - n, z - n] for a, z in spans]}
 
 
 def _trail(fe, blank_lines: bool = False) -> list[dict]:

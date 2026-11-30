@@ -311,3 +311,5 @@ test/unit_test/braille/test_times_before_digit_1887.py
 test/unit_test/braille/test_tone_marks_1896.py
 test/unit_test/braille/test_unit_gloss_times_1894.py
 test/unit_test/braille/test_vertical_bar_r78.py
+# AI #1922 (3.4.54, P-26 수식 구간)
+test/unit_test/braille/test_formula_spans_1922.py

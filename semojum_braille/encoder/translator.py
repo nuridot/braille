@@ -56,6 +56,9 @@ _BREAK_PROBE: contextvars.ContextVar[bool] = contextvars.ContextVar("_BREAK_PROB
 # 줄 점역이 낸 수식 조각 `(LaTeX, 셀)`(#1395). `translate_with_breaks` 가 줄마다 켜고, `_break_offsets` 접두 재점역은 안 적는다.
 #   끊을 자리를 접두 재점역으로 찾으면 수식 구간 안에서 자른 접두는 `<!수식>` 짝이 깨져 자리가 다 빠진다.
 _MATH_SPANS: contextvars.ContextVar[list | None] = contextvars.ContextVar("_MATH_SPANS", default=None)
+# `translate_with_breaks` 가 낸 줄마다의 수식 셀열(P-26 · #1922)을 받을 목록. 부르는 쪽(`TextBraille`)이 켠다.
+#   안쪽에서 다시 부르는 `translate_with_breaks`(자리표시 꼬리 · 낱말 셈)는 적지 않는다.
+FORMULA_CELLS: contextvars.ContextVar[list | None] = contextvars.ContextVar("FORMULA_CELLS", default=None)
 # 폴백(`_safe_to_unicode`)이 braillify 가 못 찍어 지운 글자(#1559). `dropped_unknown` 이 켜고, 접두 재점역은 안 적는다.
 _DROPPED_CHARS: contextvars.ContextVar["collections.Counter | None"] = contextvars.ContextVar("_DROPPED_CHARS", default=None)
 # 점역하는 요소의 종류(text · list_item · title …). 텍스트 체인이 `element_type()` 으로 싸서 부른다. 모르면 빈 문자열(원장 R-78).
@@ -5446,6 +5449,21 @@ def translate_with_breaks(text: str, *, force_roman: bool = False,
         text = _MARK_PAREN_RE.sub(_paren_repl, _HANJA_PAREN_LEAD_SPACE_RE.sub("", text))
     lines: list[str] = []
     breaks: list[list[int]] = []
+    cells_out = FORMULA_CELLS.get()
+    collect = FORMULA_CELLS.set(None)        # 안쪽 부름은 적지 않는다
+    formula_cells: list[list[str]] = []
+    try:
+        _translate_lines(text, lines, breaks, formula_cells, force_roman, qnum_period)
+    finally:
+        FORMULA_CELLS.reset(collect)
+    if cells_out is not None:
+        cells_out[:] = formula_cells
+    return (lines or [""], breaks or [[]])
+
+
+def _translate_lines(text: str, lines: list[str], breaks: list[list[int]], formula_cells: list[list[str]],
+                     force_roman: bool, qnum_period: bool) -> None:
+    """`translate_with_breaks` 의 줄 점역. 줄마다 점자 · 끊을 자리 · 수식 셀열을 세 목록에 차례로 단다."""
     for src_line in text.split("\n"):
         pad = ""
         if src_line.startswith(_BOX_TITLE_ABOVE):            # 테두리 윗줄 5칸 제목(#1501, `_drop_body_title`)
@@ -5458,6 +5476,7 @@ def translate_with_breaks(text: str, *, force_roman: bool = False,
         finally:
             _MATH_SPANS.reset(token)
         offs = _math_span_breaks(braille, _break_offsets(src_line, braille), spans)
+        f_cells = [c for _, c in spans if len(c) >= 2 and c in braille]
         while pad and len(pad) + len(braille) > _BORDER_COLS:
             # 윗줄 5칸 제목이 넘치면 다음 줄도 첫 줄 시작 칸에 맞춘다(「점자 자료 제작 지침」 2.1.7(1)①, 재추출 578행).
             #   한 논리 줄로 넘기면 조판이 이어지는 줄을 1칸에서 시작한다.
@@ -5466,11 +5485,12 @@ def translate_with_breaks(text: str, *, force_roman: bool = False,
             piece = braille[:cut].rstrip(_BORDER_BLANK)
             lines.append(pad + piece)
             breaks.append([len(pad) + b for b in offs if b < len(piece)])
+            formula_cells.append(f_cells)
             skip = len(braille[cut:]) - len(braille[cut:].lstrip(_BORDER_BLANK))
             braille, offs = braille[cut + skip:], [b - cut - skip for b in offs if b > cut + skip]
         lines.append(pad + braille)
         breaks.append([len(pad) + b for b in offs])
-    return (lines or [""], breaks or [[]])
+        formula_cells.append(f_cells)
 
 
 def _math_span_breaks(braille: str, offs: list[int], spans: list[tuple[str, str]]) -> list[int]:
