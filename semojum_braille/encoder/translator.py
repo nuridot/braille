@@ -5457,7 +5457,7 @@ def translate_with_breaks(text: str, *, force_roman: bool = False,
     finally:
         FORMULA_CELLS.reset(collect)
     if cells_out is not None:
-        cells_out[:] = formula_cells if lines else [[]]
+        cells_out[:] = formula_cells
     return (lines or [""], breaks or [[]])
 
 

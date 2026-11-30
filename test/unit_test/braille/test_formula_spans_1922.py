@@ -39,3 +39,15 @@ def test_수식_요소는_줄_전체가_구간이다():
 def test_수식이_없으면_구간도_없다():
     a, b = _flat([("text", "봄이 오면 꽃이 핀다."), ("text", "둘째 문단이다.")])
     assert a.formula_spans == () and b.formula_spans == ()
+
+
+def test_같은_점형의_평문이_줄에_더_있으면_구간을_뺀다():
+    """평문 `12+3` 과 수식 `$12+3$` 은 점형이 같다. 셀열로 찾으면 앞 평문에 엇걸리므로 그 구간은 싣지 않는다(연결표를 안 단다)."""
+    (fe,) = _flat([("text", "12+3 이고 $12+3$ 이다.")])
+    assert fe.formula_spans == ()
+
+
+def test_다른_수식_안에_든_같은_셀열은_평문이_아니다():
+    """#1927 재검토: 짧은 수식 셀열이 긴 수식 안에도 들면(`$f(x)$와 $f(x)+g(x)$`) 평문으로 쳐서 맞는 구간을 뺐다."""
+    (fe,) = _flat([("text", "$f(x)$와 $f(x)+g(x)$ 를 비교한다.")])
+    assert [fe.text[s:e] for s, e in fe.formula_spans] == [convert_latex("f(x)"), convert_latex("f(x)+g(x)")]

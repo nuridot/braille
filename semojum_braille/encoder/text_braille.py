@@ -133,5 +133,5 @@ class TextBraille:
             break_points=breaks,
             rule_trail=trail,
             box_borders=box_borders,
-            formula_cells=formula_cells if len(formula_cells) == len(lines) else [],
+            formula_cells=formula_cells,
         )

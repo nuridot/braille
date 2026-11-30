@@ -1848,8 +1848,8 @@ class FlatElement(NamedTuple):
       (proto 불변식 `contents == drafts[selected_idx].contents`).
     breaks · draft_breaks — `text` · 초안 통 문자열 안에서 줄을 바꿔도 되는 자리(`_flat_breaks`, #1240).
       응답 `TextElement.breaks` · `Draft.breaks`.
-    formula_spans — `text` 안 수식 구간 `(시작, 끝)`(P-26 · #1922, `_flat_formula_spans`). 접는 쪽이 이 안에서 강제로 자르면
-      줄 끝에 연결표 ⠠ 를 단다(「수학 점자」 제66항).
+    formula_spans — `text` 안 수식 구간, **반열린 `[시작, 끝)`**(끝 칸은 안 듦). 좌표는 점역 뒤 점자 통 문자열(`text`) 칸 번호다
+      (P-26 · #1922, `_flat_formula_spans`). 접는 쪽이 이 안에서 강제로 자르면 줄 끝에 연결표 ⠠ 를 단다(「수학 점자」 제66항).
     """
 
     text: str
@@ -1987,14 +1987,20 @@ def _flat_formula_spans(
     lines: list[str], pads: list[int], line_cells: list[list[str]], base: int,
     seps: Optional[list[str]] = None,
 ) -> tuple[tuple[int, int], ...]:
-    """줄별 수식 셀열(`BrailleOutput.formula_cells`) → 통 문자열 구간 `(시작, 끝)`. 좌표 셈은 `_flat_breaks` 와 같다.
+    """줄별 수식 셀열(`BrailleOutput.formula_cells`) → 통 문자열 반열린 구간 `[시작, 끝)`. 좌표 셈은 `_flat_breaks` 와 같다.
     셀열은 그 줄에서 앞에서부터 차례로 찾는다. 조판이 셀을 바꿔 못 찾은 조각은 뺀다(연결표를 안 다는 쪽이 안전하다)."""
     out: list[tuple[int, int]] = []
     acc = base
     for i, ln in enumerate(lines):
         pad = pads[i] if i < len(pads) else 0
         at = 0
-        for cells in (line_cells[i] if i < len(line_cells) else []):
+        cells_here = line_cells[i] if i < len(line_cells) else []
+        for cells in cells_here:
+            # ponytail: 점역기가 수식 자리(오프셋)를 안 넘겨 셀열로 찾는다. 같은 셀열이 그 줄 수식들 안에 든 수보다 줄에 많으면
+            #   (`12+3 이고 $12+3$` 평문과 수식이 같은 점형) 어느 것이 수식인지 몰라 그 구간은 뺀다. 다른 수식 안에 든 것(`$f(x)$와
+            #   $f(x)+g(x)$`)은 평문이 아니라 센다(#1927 재검토). 올릴 길: translator 가 내는 자리를 같이 싣는다.
+            if ln.count(cells) > sum(c.count(cells) for c in cells_here):
+                continue
             k = ln.find(cells, at)
             if k < 0:
                 continue
