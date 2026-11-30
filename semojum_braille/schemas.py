@@ -105,3 +105,7 @@ class BrailleOutput(BaseModel):
     # 줄별 들여쓰기(칸) — braille_lines와 길이 동일. 규정 골격 요소(만화·시각자료 제목)에서
     # layout이 줄마다 이 칸수로 들여쓴다(첫 줄만 들이는 기본 동작을 대체). None이면 기본.
     line_indents: Optional[list[int]] = None
+    # 줄별 수식 구간의 점자 셀열(P-26 · #1922). 「수학 점자」 제66항(재추출 4287~4288행): 연산 뒤가 아닌 자리에서
+    # 수식 줄을 바꾸면 줄 끝에 연결표 ⠠ 를 적는다. 조판(`flatten_elements`)이 펼친 줄에서 찾아 `formula_spans` 로 옮긴다.
+    # 줄 앞 칸이 바뀌어도(글머리 · 들여쓰기) 찾을 수 있게 오프셋이 아니라 셀열로 든다. 비면 수식 구간 없음.
+    formula_cells: list[list[str]] = Field(default_factory=list)

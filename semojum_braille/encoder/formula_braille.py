@@ -214,7 +214,8 @@ class FormulaBraille:
 
     def _translate_one(self, opt: LLMOutput) -> BrailleOutput:
         text = opt.corrected_text
-        if text.startswith(BLOCKED_TEXT_PREFIXES) or text.startswith("[수식"):
+        blocked = text.startswith(BLOCKED_TEXT_PREFIXES) or text.startswith("[수식")
+        if blocked:
             lines = [blocked_braille()]        # 자리표시는 묵자 쪽에만(#1275)
             struct_rules: list[str] = []
             breaks = [_space_breaks(ln) for ln in lines]
@@ -235,5 +236,7 @@ class FormulaBraille:
             braille_lines=lines,
             break_points=breaks,
             rule_trail=trail,
+            # 수식 요소는 줄 전체가 수식 구간이다(P-26 · #1922). 자리표시 줄은 수식이 아니다.
+            formula_cells=[] if blocked else [[ln] for ln in lines if ln],
             corrected_text=text,   # 조판이 원문을 본다 — 수식 발문(`\text {의 값은?}`) 뒤 지문 상자(#1341)
         )

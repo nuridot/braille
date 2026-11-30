@@ -1848,6 +1848,8 @@ class FlatElement(NamedTuple):
       (proto 불변식 `contents == drafts[selected_idx].contents`).
     breaks · draft_breaks — `text` · 초안 통 문자열 안에서 줄을 바꿔도 되는 자리(`_flat_breaks`, #1240).
       응답 `TextElement.breaks` · `Draft.breaks`.
+    formula_spans — `text` 안 수식 구간 `(시작, 끝)`(P-26 · #1922, `_flat_formula_spans`). 접는 쪽이 이 안에서 강제로 자르면
+      줄 끝에 연결표 ⠠ 를 단다(「수학 점자」 제66항).
     """
 
     text: str
@@ -1857,6 +1859,7 @@ class FlatElement(NamedTuple):
     draft_texts: tuple[str, ...] = ()
     breaks: tuple[int, ...] = ()
     draft_breaks: tuple[tuple[int, ...], ...] = ()
+    formula_spans: tuple[tuple[int, int], ...] = ()
 
 
 # 통 문자열에서 접을 줄의 폭 임계. 이만큼 찬 줄 뒤 개행은 **칸수에 밀린 것**이라
@@ -1978,6 +1981,27 @@ def _flat_trail(
             c.col_end = base + r.col_end
         out.append(c)
     return out
+
+
+def _flat_formula_spans(
+    lines: list[str], pads: list[int], line_cells: list[list[str]], base: int,
+    seps: Optional[list[str]] = None,
+) -> tuple[tuple[int, int], ...]:
+    """줄별 수식 셀열(`BrailleOutput.formula_cells`) → 통 문자열 구간 `(시작, 끝)`. 좌표 셈은 `_flat_breaks` 와 같다.
+    셀열은 그 줄에서 앞에서부터 차례로 찾는다. 조판이 셀을 바꿔 못 찾은 조각은 뺀다(연결표를 안 다는 쪽이 안전하다)."""
+    out: list[tuple[int, int]] = []
+    acc = base
+    for i, ln in enumerate(lines):
+        pad = pads[i] if i < len(pads) else 0
+        at = 0
+        for cells in (line_cells[i] if i < len(line_cells) else []):
+            k = ln.find(cells, at)
+            if k < 0:
+                continue
+            out.append((acc + pad + k, acc + pad + k + len(cells)))
+            at = k + len(cells)
+        acc += pad + len(ln) + len(seps[i] if seps and i < len(seps) else "\n")
+    return tuple(out)
 
 
 def _flat_breaks(
@@ -2115,5 +2139,6 @@ def flatten_elements(
             draft_texts=tuple(drafts),
             breaks=_flat_breaks(lines, pads, bo.break_points, len(prefix), seps),
             draft_breaks=tuple(d_breaks),
+            formula_spans=_flat_formula_spans(lines, pads, getattr(bo, "formula_cells", None) or [], len(prefix), seps),
         )
     return out

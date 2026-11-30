@@ -51,7 +51,7 @@ python -m semojum_braille.sidecar
 
 ```
 → {"id": 3, "op": "translate", "text": "1 \uad6d\uc5b4\uc758 \ud0d0\uad6c\uc640 \ud65c\uc6a9", "type": "title", "heading_level": 2}
-← {"cells": "\n\u2800\u2800\u2800\u2800\u2800\u2800\u283c\u2801\u2832\u2800\u2808\u280d\u2801\u280e\u283a\u2800\u2813\u2822\u2808\u280d\u2827\u2800\u281a\u2827\u2802\u282c\u2836\n\n", "breaks": [10, 11, 14, 15, 16, 17, 19, 21, 22, 23, 26], "prefix_rows": 1, "suffix_rows": 1, "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": [], "id": 3}
+← {"cells": "\n⠀⠀⠀⠀⠀⠀⠼⠁⠲⠀⠈⠍⠁⠎⠺⠀⠓⠢⠈⠍⠧⠀⠚⠧⠂⠬⠶\n\n", "breaks": [10, 11, 14, 15, 16, 17, 19, 21, 22, 23, 26], "prefix_rows": 1, "suffix_rows": 1, "formula_spans": [], "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": [], "id": 3}
 ```
 
 풀어 쓰면 `cells` 는 `⠀⠀⠀⠀⠀⠀⠼⠁⠲⠀⠈⠍⠁⠎⠺⠀⠓⠢⠈⠍⠧⠀⠚⠧⠂⠬⠶` 이다(2단계 제목이라 7칸에서 시작). 아래부터는 `\uXXXX` 를 풀어 적는다.
@@ -69,7 +69,7 @@ python -m semojum_braille.sidecar
 
 ```
 → {"id": 2, "op": "translate", "text": "대한민국의 모든 국민은 법 앞에 평등하며, 누구든지 성별이나 종교 때문에 차별받지 아니한다.", "type": "text", "heading_level": 0}
-← {"cells": "⠀⠀⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺⠀⠑⠥⠊⠵⠀⠈⠍⠁⠑⠟⠵⠀⠘⠎⠃⠀⠣⠲⠝⠀⠙⠻⠊⠪⠶⠚⠑⠱⠐⠀⠉⠍⠈⠍⠊⠵⠨⠕⠀⠠⠻⠘⠳⠕⠉⠀⠨⠿⠈⠬⠀⠠⠊⠗⠑⠛⠝⠀⠰⠣⠘⠳⠘⠔⠨⠕⠀⠣⠉⠕⠚⠒⠊⠲", "breaks": [4, 6, 8, 11, 12, 13, 15, 17, 18, 21, 23, 24, 25, 28, 29, 31, 32, 33, 35, 38, 39, 42, 43, 45, 47, 49, 51, 52, 54, 56, 57, 58, 59, 61, 63, 64, 67, 69, 70, 71, 73, 75, 77, 79, 80, 81, 83, 85], "prefix_rows": 0, "suffix_rows": 0, "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": [], "id": 2}
+← {"cells": "⠀⠀⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺⠀⠑⠥⠊⠵⠀⠈⠍⠁⠑⠟⠵⠀⠘⠎⠃⠀⠣⠲⠝⠀⠙⠻⠊⠪⠶⠚⠑⠱⠐⠀⠉⠍⠈⠍⠊⠵⠨⠕⠀⠠⠻⠘⠳⠕⠉⠀⠨⠿⠈⠬⠀⠠⠊⠗⠑⠛⠝⠀⠰⠣⠘⠳⠘⠔⠨⠕⠀⠣⠉⠕⠚⠒⠊⠲", "breaks": [4, 6, 8, 11, 12, 13, 15, 17, 18, 21, 23, 24, 25, 28, 29, 31, 32, 33, 35, 38, 39, 42, 43, 45, 47, 49, 51, 52, 54, 56, 57, 58, 59, 61, 63, 64, 67, 69, 70, 71, 73, 75, 77, 79, 80, 81, 83, 85], "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [], "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": [], "id": 2}
 ```
 
 `cells` 앞 두 칸(`⠀⠀`)은 문단 들여쓰기다(3칸에서 시작). 85칸짜리 한 줄이고 아직 32칸으로 접지 않았다. 접는 법은 5절.
@@ -94,7 +94,7 @@ python -m semojum_braille.sidecar
 
 ```
 → {"id": 7, "op": "translate", "text": "가▶나", "korean_grade": 1}
-← {"cells": "⠀⠀⠈⠣⣿⠉⠣", "breaks": [4, 5], "prefix_rows": 0, "suffix_rows": 0, "rule_trail": [], "dropped": [{"text": "▶", "count": 1, "flag": "R17"}], "blocked": false, "unknown_tags": [], "id": 7}
+← {"cells": "⠀⠀⠈⠣⣿⠉⠣", "breaks": [4, 5], "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [], "rule_trail": [], "dropped": [{"text": "▶", "count": 1, "flag": "R17"}], "blocked": false, "unknown_tags": [], "id": 7}
 ```
 
 `korean_grade: 1`(정자)이라 `가` 를 약자 `⠫` 가 아니라 `⠈⠣` 로 적었다. `▶` 는 점자 기호가 없어 그 자리에 빠짐 표시 `⣿` 가 들어갔고(3.4.47 부터), 그 사실이 `dropped` 로 온다. 앱은 이 요소에 검토 표시를 띄운다(4절).
@@ -103,7 +103,7 @@ python -m semojum_braille.sidecar
 
 ```
 → {"id": 9, "op": "translate", "text": "😀"}
-← {"cells": "⠀⠀⣿", "breaks": [], "prefix_rows": 0, "suffix_rows": 0, "rule_trail": [], "dropped": [{"text": "😀", "count": 1, "flag": "R17"}], "blocked": false, "unknown_tags": [], "id": 9}
+← {"cells": "⠀⠀⣿", "breaks": [], "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [], "rule_trail": [], "dropped": [{"text": "😀", "count": 1, "flag": "R17"}], "blocked": false, "unknown_tags": [], "id": 9}
 ```
 
 3.4.47 부터 점자로 옮길 글자가 하나도 없는 요소도 빠진 글자마다 `⣿` 가 찍혀 0셀이 아니다. 그래서 `blocked` 는 `false` 이고 못 적은 글자는 `dropped` 로 온다(AI #1705 · #1708). 3.4.46 까지는 점역자 주 꼴 '점역 못 함'(`⠠⠄` … `⠠⠄`)으로 오고 `blocked` 가 `true` 였다. 지금 '점역 못 함'은 엔진이 예외를 던질 때만 나온다. 앱은 `dropped` 가 빈 배열이 아닌 요소에 검토 표시를 띄운다(4절).
@@ -123,7 +123,7 @@ python -m semojum_braille.sidecar
 
 ```
 → {"id": 11, "op": "translate_page", "elements": [{"id": "e1", "text": "1 국어의 탐구와 활용", "type": "title", "heading_level": 2}, {"id": "e2", "text": "그림 설명이다.", "type": "image"}, {"id": "e3", "text": "또 그림이다.", "type": "image"}]}
-← {"elements": [{"id": "e1", "cells": "\n⠀⠀⠀⠀⠀⠀⠼⠁⠲⠀⠈⠍⠁⠎⠺⠀⠓⠢⠈⠍⠧⠀⠚⠧⠂⠬⠶\n\n", "breaks": [10, 11, 14, 15, 16, 17, 19, 21, 22, 23, 26], "prefix_rows": 1, "suffix_rows": 1, "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": []}, {"id": "e2", "cells": "⠈⠪⠐⠕⠢⠀⠠⠞⠑⠻⠕⠊⠲", "breaks": [2, 5, 6, 8, 10, 11], "prefix_rows": 0, "suffix_rows": 0, "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": []}, {"id": "e3", "cells": "⠠⠊⠥⠀⠈⠪⠐⠕⠢⠕⠊⠲", "breaks": [3, 4, 6, 9, 10], "prefix_rows": 0, "suffix_rows": 0, "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": []}], "id": 11}
+← {"elements": [{"id": "e1", "cells": "\n⠀⠀⠀⠀⠀⠀⠼⠁⠲⠀⠈⠍⠁⠎⠺⠀⠓⠢⠈⠍⠧⠀⠚⠧⠂⠬⠶\n\n", "breaks": [10, 11, 14, 15, 16, 17, 19, 21, 22, 23, 26], "prefix_rows": 1, "suffix_rows": 1, "formula_spans": [], "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": []}, {"id": "e2", "cells": "⠈⠪⠐⠕⠢⠀⠠⠞⠑⠻⠕⠊⠲", "breaks": [2, 5, 6, 8, 10, 11], "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [], "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": []}, {"id": "e3", "cells": "⠠⠊⠥⠀⠈⠪⠐⠕⠢⠕⠊⠲", "breaks": [3, 4, 6, 9, 10], "prefix_rows": 0, "suffix_rows": 0, "formula_spans": [], "rule_trail": [], "dropped": [], "blocked": false, "unknown_tags": []}], "id": 11}
 ```
 
 ## 4. 필드
@@ -172,6 +172,7 @@ python -m semojum_braille.sidecar
 | translate | `breaks` | 정수 배열 | `cells` 안에서 줄을 바꿔도 되는 자리. 값 `b` 는 "`cells[b]` 앞에서 끊어도 된다" 는 뜻이다. 음절 경계와 빈칸 자리가 모두 들어 있다. 오름차순이고 겹치지 않는다. `flatten_elements` 의 `breaks`(AI 응답 `TextElement.breaks` 와 같은 함수)를 `cells` 자리로 옮긴 값이라 따로 세지 않는다(#30). 앞 빈 줄을 실으면(기본) 통 문자열 자리 그대로, `blank_lines: false` 면 `prefix` 길이만큼 뺀 값이다. 여는 괄호 · 따옴표 바로 뒤는 들지 않는다(AI #1245). 닫는 따옴표 · 괄호 · 로마자 종료표 바로 앞과 빈 괄호 `( )` 안 빈칸도 들지 않는다(「한국 점자 규정」 제54항 · 제55항, AI #1398 · #1402 · #1405, 3.4.25 부터). 수식 구간(`<!수식>…<!/수식>` · `$…$`) 안 자리는 「한국 점자 규정」 수학 점자 제66항대로 사칙연산 · 등호 · 분수표 뒤다(AI #1393 · #1396 · #1397, 3.4.24 부터). 수식 요소는 `type` 을 `"text"` 로 두고 `<!수식>LaTeX<!/수식>` 를 넣으면 셀과 자리가 AI 수식 요소와 같다 |
 | translate_page | `elements` | 객체 배열 | 요소마다 `translate` 와 **같은 칸** + `id`(요청의 그 값, 없으면 차례 번호). 순서는 요청 그대로다. ★ `cells` 에는 **이웃까지 본 빈 줄이 이미 합쳐져** 있다. `order` 차례로 **그대로 이어 붙이면 서버 조판 결과와 같다** — 부르는 쪽은 빈 줄을 더하지도 빼지도 않는다 |
 | translate · table | `prefix_rows` · `suffix_rows` | 정수 | **이 요소 몫의 앞 빈 줄 수와 뒤 빈 줄 수**(3.4.43 부터. 제목 단계 · 칸 구분선 없는 표 · 글상자 · 문항 머리에서 붙는다. 시각 자료 · 격자 표는 3.4.53 부터 0). `blank_lines` 값과 무관하게 늘 나간다 — `cells` 에 빈 줄을 실어 받은 쪽은 이미 든 빈 줄이 몇 줄인지 알려 주는 값이고, 떼어 받은 쪽은 이 값으로 직접 넣는다. 요소를 하나씩 받아 이어 붙이는 쪽은 **앞 요소의 `suffix_rows` 와 이 요소의 `prefix_rows` 중 큰 쪽만큼** 빈 줄을 넣으면 서버 조판(`flatten_elements`)과 같아진다 — 둘을 더하면 두 배가 된다 | `1` |
+| translate · table | `formula_spans` | `[정수, 정수]` 배열 | `cells` 안 수식 구간 `[시작, 끝)`(3.4.54 부터, #146). 좌표는 `breaks` 와 같은 셈이다. 접는 쪽이 끊을 자리 없이 칸 수에서 강제로 자르는 자리가 이 안이면 한 칸 앞에서 자르고 줄 끝에 식의 연결표 `⠠` 를 단다(「한국 점자 규정」 수학 점자 제66항, 재추출 4287~4288행). `assist.wrap(..., formula_spans=…)` 이 그 일을 한다. 수식이 없으면 빈 목록, 표 · 초안은 늘 빈 목록 | `[]` |
 | translate | `rule_trail` | 객체 배열 | 점역 근거 조항(3.4.34 부터). 항목은 `rule_id` · `source` · `section` · `rule_name` · `contents` · `priority` · `line_no` · `col_start` · `col_end` · `tag` · `axis` 다. **`axis` 는 늘 `"braille"`**(3.4.44 부터) — 이 좌표는 **점자 칸**을 센 값이라는 뜻이다. AI 서버 응답(`TextElement.rule_trail`)의 좌표는 **묵자 글자**를 센 값이라 `"print"` 로 온다(AI proto `RuleTrail.axis = 14`). 두 쪽을 한 목록에 합쳐 쓰는 쪽은 이 칸으로 가른다 — 묵자 좌표를 점자 줄에 대면 32칸을 넘는 자리가 나온다(앱 QA 10-27: `col_end` 43). **좌표계는 `cells` 통 문자열의 문자 오프셋**이고 `line_no` 는 0 고정이다(개행도 1문자) — `cells[col_start:col_end]` 가 그 조항이 만든 점형이다. `tag` 가 비지 않은 항목은 **우리가 판단해 넣은 표식**이라 점역사가 묵자에 있던 기호와 구분할 유일한 자리다(`tn_open` · `tn_close` 점역자 주 `⠠⠄` · `blank_table` · `blank_rule` · `blank_box` 채워 넣을 빈칸 · `emphasis_open` · `emphasis_close` 드러냄표). 근거가 없는 요소는 빈 배열이다 — 자명한 규정은 일부러 안 담는다. `drafts` 안에는 없다(엔진이 안별 trail 을 따로 들고 있지 않다) |
 | translate | `dropped` | 객체 배열 | 점자 기호가 없어 **점역에서 빠진 글자**. 3.4.47 부터 `cells` 의 그 자리마다 공통 표시 셀 `⣿`(U+28FF, 8점 모두) 하나가 들어 있고 **이 배열의 `count` 합과 `cells` 의 `⣿` 수가 같다**(AI #1705 · #1708, pm 10-28. 수식 명령은 명령 하나에 하나). 3.4.46 까지는 표시 없이 빠졌다. `[{"text": 글자, "count": 횟수, "flag": 갈래}]`. 갈래는 AI 서버 검수 플래그와 같은 이름이다. `R15` 글꼴 사설영역(PUA) 글리프 · `R17` 기호표에 없는 기호와 braillify 한자 표에 없는 한자(3.4.37 부터. 병기 괄호 `학교(學校)` 는 지침 2.5.2 (2) 대로 통째 생략하는 자리라 안 든다) · `R17` 표시 없이 빠지는 그 밖의 글자(결합 부호 · 그림 문자 등, 3.4.40 부터) · `R17` 점자로 못 적은 수식 명령(이때 `text` 는 `\bigcirc` 같은 명령 이름. 서식 명령은 안 센다. 3.4.40 부터) · `R18` 규정에 점형이 없는 옛한글 음절(이때 `text` 는 자모 여럿으로 된 음절 하나. 3.4.36 부터 완성형 음절 뒤에 붙어 적을 수 없는 받침 자모(`죠` + `ᇰ` 처럼 NFC 로 합친 글)도 여기 든다 — `text` 는 그 받침 자모 하나. 같은 글자를 첫가끝으로 주면 받침까지 찍힌다). 빠진 것이 없으면 `[]`. 앱은 이 배열이 빈 배열이 아닌 요소에 검토 표시를 띄운다. AI 서버가 쪽 플래그를 세는 함수를 그대로 써서 같은 원문이면 같은 결과다 |
 | translate | `blocked` | 참거짓 | 점역 못 한 요소면 `true`. 원문은 있는데 점자가 0셀이 되거나 엔진이 예외를 던지면, `cells` 가 점역자 주 꼴 '점역 못 함'이 되고 이 값이 `true` 다. AI 서버의 점역 체인(`isolation.safe_translate`)과 검토 표시(C2 · R1, `is_blocked_braille`)와 같은 판정이다. ★ 3.4.47 부터 점자로 옮길 글자가 없는 요소(이모지 · 아랍 문자의 숫자(١٢٣) · 다른 문자권 글자 · 한자만 든 요소)는 빠진 글자마다 `⣿` 가 찍혀 0셀이 아니므로 `false` 이고, `dropped` 에 그 글자가 든다(`😀` → `⠀⠀⣿`, `大韓民國` → `⠀⠀⣿⣿⣿⣿`). 3.4.46 까지는 앞 셋이 `true`('점역 못 함'), 한자만 든 요소는 빈 `cells` 였다. 앱은 `true` 인 요소에 검토 표시를 띄운다 |
@@ -203,7 +204,7 @@ python -m semojum_braille.sidecar
 - **오류 코드**(V4 엔진 가이드 오류 표): `BAD_JSON` JSON 이 아닌 줄(UTF-8 이 아닌 줄 포함, `id` 가 `null` 일 수 있다) · `BAD_FIELD` 필드 타입 · 값 범위가 맞지 않음(모르는 op 포함, 그 밖의 예외도 요청 값 탓으로 이 코드) · `TOO_LONG` translate 묵자 1,000자 초과(**태그를 뺀 글자 수**. 태그째 세면 2027 dev · val 표 2개가 걸리는데 표는 문장으로 못 쪼갠다) · `BAD_LATEX` `<!수식>…<!/수식>` 안 LaTeX 가 중괄호 10중첩 또는 1,000자 초과(묵자 상한보다 먼저 본다) · `BAD_BRF` `read_brf` 입력에 BRF ASCII 가 아닌 글자.
 - `decode` 는 `math` 를 받지 않는다. 수식 요소를 수식으로 되돌리려면 파이썬에서 `decode(…, math=True)` 를 부른다([decoder.md](decoder.md) 2.1).
 
-`build_brf` 의 `job`: `{"sources": [{"orig_page": 정수, "blocks": [{"order": 정수, "braille": 점자, "breaks": [정수, …]}, …]}, …], "footer": 점자, "footers": {면 번호: 점자}, "footers_by_orig_page": {원본 쪽 번호: 점자}, "opts": {…}}`(V4 엔진 가이드). `footer` 는 이미 점역된 꼬리말이다. `footers` 는 그 면만이고, `footers_by_orig_page` 는 점역사가 묵자 쪽에 꽂은 꼬리말이라 `opts.footer_mode` 가 범위를 정한다(`carry` 이어가기 기본 · `page` 그 쪽만, 그 밖은 `BAD_FIELD`, 3.4.27 · #78). 꼬리말 글은 `translate` 에 `type: "header_footer"` 로 넣어 받은 `cells` 를 넘긴다(로마자 강제가 저절로 켜진다). `blocks` 는 `order` 로 정렬하고, `breaks` 는 그 블록의 translate `breaks` 그대로다(없으면 그 블록은 빈칸에서 접는다). 블록 `line_alignments` 는 그 블록 translate `line_alignment` 그대로다(3.4.45, #125). 정렬은 다음 정렬 태그까지 블록 · 원본 쪽을 넘어 이어진다. `opts` 는 `cols` · `rows` · `wrap`(`syllable` · `word`) · `footer_align`(`left` · `center` · `right`) · `header_align`(같은 세 값, 머리말 정렬. 안 보내면 가운데라 옛 부르는 쪽은 그대로 돈다) · `footer_mode`(`carry` · `page`) · `first_braille_page` · `cover_orig_page_count` · `orig_page_first_no` · `page_row_pages`(`odd` · `every` · `even` · `none`, 뒤 둘은 3.4.29) · `footer_pages`(같은 네 값, 꼬리말을 넣는 면. 없으면 `page_row_pages` 와 같다, 3.4.30) · `number_ranges` · `footer_ranges`(`[[시작 면, 끝 면], …]`, 점자 면 번호 기준 양끝 포함, 끝이 `null` 이면 문서 끝까지, 없으면 전체, 3.4.30). 번호도 꼬리말도 없는 면에는 페이지행 줄이 없고, 꼬리말 면을 켰어도 적을 글이 없으면 줄을 넣지 않는다(3.4.31) · `show_orig_page`(끄면 원본 페이지 변경선도 꺼진다) · `show_braille_page` · `show_change_line`(원본 페이지 변경선, 3.4.27) · `pad_to_even` 이고 모두 생략할 수 있다. 참거짓 칸 넷(`show_orig_page` · `show_braille_page` · `show_change_line` · `pad_to_even`)은 `true` · `false` · `null`(= 기본값)만, `cols` · `rows` 는 1 이상의 정수와 `null`(= 기본값)만 받고 그 밖은 `BAD_FIELD` 다(3.4.25부터. 종전에는 문자열 `"false"` 가 켜고 `rows: 0` 은 26줄이 됐다). 면 나누기와 페이지행은 「점자 도서 제작 지침」 1장 2절 2를 따른다(`semojum_braille.assist`, [assist.md](assist.md)).
+`build_brf` 의 `job`: `{"sources": [{"orig_page": 정수, "blocks": [{"order": 정수, "braille": 점자, "breaks": [정수, …], "formula_spans": [[정수, 정수], …]}, …]}, …], "footer": 점자, "footers": {면 번호: 점자}, "footers_by_orig_page": {원본 쪽 번호: 점자}, "opts": {…}}`(V4 엔진 가이드). `footer` 는 이미 점역된 꼬리말이다. `footers` 는 그 면만이고, `footers_by_orig_page` 는 점역사가 묵자 쪽에 꽂은 꼬리말이라 `opts.footer_mode` 가 범위를 정한다(`carry` 이어가기 기본 · `page` 그 쪽만, 그 밖은 `BAD_FIELD`, 3.4.27 · #78). 꼬리말 글은 `translate` 에 `type: "header_footer"` 로 넣어 받은 `cells` 를 넘긴다(로마자 강제가 저절로 켜진다). `blocks` 는 `order` 로 정렬하고, `breaks` 는 그 블록의 translate `breaks` 그대로다(없으면 그 블록은 빈칸에서 접는다). 블록 `formula_spans` 는 그 블록 translate `formula_spans` 그대로다(3.4.54, 없으면 연결표를 안 단다). 블록 `line_alignments` 는 그 블록 translate `line_alignment` 그대로다(3.4.45, #125). 정렬은 다음 정렬 태그까지 블록 · 원본 쪽을 넘어 이어진다. `opts` 는 `cols` · `rows` · `wrap`(`syllable` · `word`) · `footer_align`(`left` · `center` · `right`) · `header_align`(같은 세 값, 머리말 정렬. 안 보내면 가운데라 옛 부르는 쪽은 그대로 돈다) · `footer_mode`(`carry` · `page`) · `first_braille_page` · `cover_orig_page_count` · `orig_page_first_no` · `page_row_pages`(`odd` · `every` · `even` · `none`, 뒤 둘은 3.4.29) · `footer_pages`(같은 네 값, 꼬리말을 넣는 면. 없으면 `page_row_pages` 와 같다, 3.4.30) · `number_ranges` · `footer_ranges`(`[[시작 면, 끝 면], …]`, 점자 면 번호 기준 양끝 포함, 끝이 `null` 이면 문서 끝까지, 없으면 전체, 3.4.30). 번호도 꼬리말도 없는 면에는 페이지행 줄이 없고, 꼬리말 면을 켰어도 적을 글이 없으면 줄을 넣지 않는다(3.4.31) · `show_orig_page`(끄면 원본 페이지 변경선도 꺼진다) · `show_braille_page` · `show_change_line`(원본 페이지 변경선, 3.4.27) · `pad_to_even` 이고 모두 생략할 수 있다. 참거짓 칸 넷(`show_orig_page` · `show_braille_page` · `show_change_line` · `pad_to_even`)은 `true` · `false` · `null`(= 기본값)만, `cols` · `rows` 는 1 이상의 정수와 `null`(= 기본값)만 받고 그 밖은 `BAD_FIELD` 다(3.4.25부터. 종전에는 문자열 `"false"` 가 켜고 `rows: 0` 은 26줄이 됐다). 면 나누기와 페이지행은 「점자 도서 제작 지침」 1장 2절 2를 따른다(`semojum_braille.assist`, [assist.md](assist.md)).
 
 **파이썬에서 같은 일을 하는 함수**: `semojum_braille.sidecar` 의 `translate(text, etype="text", hlevel=0, korean_grade=2, english_grade=2, math_page=False, split_choices=False, render_mode="", tn_text="", box_level=0, force_roman=False, blank_lines=True, order=1, box_style="border") -> dict`(`{"cells", "breaks", "prefix_rows", "suffix_rows", "rule_trail", "dropped", "blocked", "unknown_tags"}` 를 내고, 표면 `table` 과 같은 것을 낸다) · `table(source, render_mode="", tn_text="", box_level=0, korean_grade=2, english_grade=2, math_page=False) -> dict`(`{"cells", "breaks", "render_mode", "drafts", "dropped", "blocked"}` 를 낸다) · `handle(req: dict) -> dict`(요청 하나를 처리한다) · `main() -> None`(표준입출력 고리). 판 번호는 `semojum_braille.__version__` · `semojum_braille.sidecar.PROTOCOL` 이다. `build_brf` 는 `semojum_braille.assist.build_brf_file(job, replaced=None) -> bytes`(`replaced` 에 `Counter` 를 주면 빈칸으로 바꾼 글자를 채운다), `read_brf` 는 `semojum_braille.brf.parse_brf(data) -> list[list[str]]` 다.
 
@@ -288,6 +289,10 @@ def fold(cells, breaks, center=False, cuts=None):
         out += seg
     return out
 ```
+
+3.4.54 부터 응답 `formula_spans` 를 같이 받으면, 강제로 자르는 자리(`ok` 가 빈 자리)가 수식 구간 안일 때 한 칸 앞에서 자르고
+조각 끝에 식의 연결표 `⠠` 를 붙인다(「수학 점자」 제66항). 그 안에 닫는 괄호 `⠴` · `⠾` 가 있으면 그 뒤까지 당기고, 수표로 시작한 수 안이면
+그 수 앞에서 자른다. 엔진 `semojum_braille.assist.wrap` 이 이 셈의 정본이다.
 
 3절의 translate 응답(85칸)을 이 함수로 접은 실제 결과:
 

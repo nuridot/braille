@@ -24,9 +24,12 @@ NUM_SIGN = "⠼"       # 수표 ⠼
 CHANGE_MARK = "⠤"    # 원본 페이지 변경선 채움 ⠤
 WRAP_MODES = ("syllable", "word")   # 줄바꿈 두 갈래(2026-10-10 대표 확정, 기본 음절. 10-09 의 점자 칸 갈래는 뺐다)
 _TN_MARK = "⠠⠄"     # 점역자 주 표(두 칸). 강제로 자를 때 가르지 않는다
+_FORMULA_CLOSE = "⠴⠾"  # 수식 안 닫는 괄호(소괄호 · 큰 묶음). 강제로 자를 때 이 뒤를 먼저 본다
+_FORMULA_CONT = "⠠"  # 식의 연결표. 「수학 점자」 제66항(「한국 점자 규정」 재추출 4287~4288행, 예 4302~4303행)
 
 # 숫자·알파벳은 같은 점형을 쓴다(1=a=⠁ … 0=j=⠚). 수표가 앞에 오면 숫자로 읽는다.
 _DIGIT_CELLS = "⠚⠁⠃⠉⠙⠑⠋⠛⠓⠊"  # 0..9 = j a b c d e f g h i
+_NUM_CELLS = _DIGIT_CELLS + "⠂⠲"  # 수 안 셀: 숫자 · 쉼표 · 소수점(「한국 점자 규정」 제40 · 41항)
 _ALPHA_CELLS = (
     "⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚"  # a..j
     "⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞"  # k..t
@@ -340,7 +343,32 @@ def _pair_gaps(line: str) -> set:
     return set()
 
 
-def _wrap(line: str, cols: int) -> list[str]:
+def _formula_cut(line: str, start: int, cols: int, spans) -> tuple[int, bool]:
+    """`start` 줄 머리에서 `cols` 칸째를 강제로 자를 자리와, 그 자리가 수식 구간(`spans`, 이 줄 기준 `[시작, 끝)`) 안인가.
+
+    수식 안이면 연결표 ⠠ 를 둘 칸을 남겨 한 칸 앞에서 자른다(「수학 점자」 제66항, 재추출 4287~4288행: 사칙연산 · 등호 ·
+    분수표 뒤가 아닌 자리에서 바꾸면 줄 끝에 식의 연결표). 수표로 시작한 수(`⠼⠁⠃`) 안이면 그 수 앞에서 자른다. 이어지는
+    줄이 수표 없는 숫자 셀로 시작하면 다른 글자로 읽힌다(C5). 수 하나가 줄보다 길면 그 자리에서 자른다."""
+    cut = start + cols
+    if not any(a < cut < z for a, z in spans or ()):
+        return cut, False
+    cut -= 1
+    # 규정 예(4302행 `…⠋⠦⠭⠢⠼⠁⠴⠠` / `⠋⠦⠭⠔⠼⠁⠴`)는 닫는 괄호 뒤 · 다음 인수 앞에서 바꿨다. 그 자리가 이 줄 수식 안에
+    #   있으면 거기까지 당긴다(함수 이름과 괄호를 안 가른다).
+    inside = [a for a, z in spans if a < cut < z]
+    k = next((j for j in range(cut, max(start, inside[0]) + 1, -1) if line[j - 1] in _FORMULA_CLOSE), 0)
+    if k:
+        return k, True
+    if line[cut - 1] == NUM_SIGN or line[cut] in _NUM_CELLS:     # 수표 바로 뒤 · 수가 다음 줄로 이어지는 자리
+        k = cut
+        while k > start and line[k - 1] in _NUM_CELLS:
+            k -= 1
+        if k - 1 > start and line[k - 1] == NUM_SIGN:
+            cut = k - 1
+    return cut, True
+
+
+def _wrap(line: str, cols: int, spans=()) -> list[str]:
     """`cols`를 넘으면 **빈칸(어절) 자리에서** 자른다. 어절 하나가 폭보다 길면 그때만 강제 분리.
 
     종전에는 자리를 안 보고 `line[i:i + cols]`로 잘랐다. 그러면 한글 한 음절을 이루는
@@ -356,21 +384,25 @@ def _wrap(line: str, cols: int) -> list[str]:
     if not line:
         return [""]
     out: list[str] = []
+    base = 0                                 # 지금 `line` 머리가 원래 줄에서 몇째 칸인가(`spans` 좌표)
     while len(line) > cols:
         gaps = _pair_gaps(line)
         cut = next((k for k in range(cols, -1, -1) if line[k] == SPACE and k not in gaps), -1)
         if cut <= 0 or not line[:cut].strip(SPACE):
-            out.append(line[:cols])          # 어절 하나가 폭을 넘는다 — 그 자리에서만 강제 분리
-            line = line[cols:]
+            # 어절 하나가 폭을 넘는다 — 그 자리에서만 강제 분리. 수식 안이면 줄 끝에 연결표(`_formula_cut`).
+            cut, cont = _formula_cut(line, 0, cols, [(a - base, z - base) for a, z in spans])
+            out.append(line[:cut] + (_FORMULA_CONT if cont else ""))
+            line, base = line[cut:], base + cut
         else:
             out.append(line[:cut].rstrip(SPACE))
-            line = line[cut:].lstrip(SPACE)  # 자른 자리의 빈칸은 줄머리로 넘기지 않는다
+            skip = len(line[cut:]) - len(line[cut:].lstrip(SPACE))
+            line, base = line[cut + skip:], base + cut + skip   # 자른 자리의 빈칸은 줄머리로 넘기지 않는다
     out.append(line)
     return out
 
 
 def wrap(line: str, cols: int = 32, mode: str = "syllable",
-         breaks: list | None = None, center: bool = False) -> list:
+         breaks: list | None = None, center: bool = False, formula_spans: list | None = None) -> list:
     """논리 줄 하나를 `cols` 칸 줄들로 접는다. 줄바꿈 두 갈래(2026-10-10 대표 확정, 기본 음절).
 
     syllable — `breaks`(그 셀 앞에서 끊어도 되는 자리, **이 줄 기준** 오프셋) 가운데 `cols` 칸 안에서 가장 먼
@@ -381,25 +413,25 @@ def wrap(line: str, cols: int = 32, mode: str = "syllable",
     center — 1단계 제목. `cols` 를 넘어 접힌 줄만 조각마다 가운데에 놓는다.
       안 접힌 줄은 AI 가 이미 가운데 여백을 넣어 보낸다.
 
-    원장 M-12(2026-10-16 등재, 미구현): 「수학 점자」 제66항(재추출 4287~4288행)은 긴 수식을 사칙연산 · 등호 ·
-      분수표 뒤에서 끊고, 그 밖 자리에서 끊으면 줄 끝에 식의 연결표 `⠠` 를 적으라고 한다. 끊을 자리는 AI
-      `formula_breaks` 가 `breaks` 로 주지만 연결표는 셀을 더해야 해 `breaks` 로는 못 주고, 이 함수는 셀을 더하지
-      않는다. `breaks` 가 없으면(지금 BE 다운로드) 어절 접기라 끊을 자리도 안 닿는다. 2027 gold 는 규정대로
-      줄 끝에 `⠠` 를 둔다(수학Ⅰ 해설 51 · 52쪽).
+    formula_spans — 이 줄 안 수식 구간 `[시작, 끝]`(사이드카 응답 `formula_spans` 를 `breaks` 와 같은 셈으로 옮긴 값,
+      3.4.54 · #146). 강제로 자르는 자리가 그 안이면 한 칸 앞에서 자르고 줄 끝에 식의 연결표 `⠠` 를 단다(원장 M-12,
+      「수학 점자」 제66항 재추출 4287~4288행 · 예 4302~4303행). 수 안은 가르지 않는다(`_formula_cut`). 연산 뒤 끊을
+      자리(`breaks`)에서 접히면 연결표가 없다. 없으면 종전 그대로다.
     """
     if mode not in WRAP_MODES:
         raise ValueError(f"wrap은 syllable|word: {mode!r}")
+    spans = [(int(a), int(z)) for a, z in (formula_spans or [])]
     if mode == "word" or not breaks:
-        out = _wrap(line, cols)
+        out = _wrap(line, cols, spans)
     else:
         out, start = [], 0
         while len(line) - start > cols:
             ok = [b for b in breaks if start < b <= start + cols]
-            cut = max(ok) if ok else start + cols
-            if not ok and line[cut - 1:cut + 1] == _TN_MARK:
+            cut, cont = (max(ok), False) if ok else _formula_cut(line, start, cols, spans)
+            if not ok and not cont and line[cut - 1:cut + 1] == _TN_MARK:
                 cut -= 1
             piece = line[start:cut]
-            out.append(piece.rstrip(SPACE + " ") or piece)    # 줄 끝 빈칸도 걷는다(어절 갈래 `_wrap` 과 같다, #72 E)
+            out.append((piece.rstrip(SPACE + " ") or piece) + (_FORMULA_CONT if cont else ""))   # 줄 끝 빈칸도 걷는다(#72 E)
             start = cut
             while start < len(line) and line[start] in (SPACE, " "):
                 start += 1
@@ -426,7 +458,7 @@ def _fold_blocks(blocks: list, opts: Options) -> list:
     seg = "".join(texts)
     if not seg:
         return []        # 내용이 아예 없는 토막(쪽바꿈 표식이 잇달은 자리)은 줄을 안 만든다
-    starts, centers, line_al, gbreaks, acc = [], [], [], [], 0
+    starts, centers, line_al, gbreaks, gspans, acc = [], [], [], [], [], 0
     for b, t in zip(blocks, texts):
         starts.append(acc)
         centers.append(int(b.get("heading_level") or 0) == 1)
@@ -436,6 +468,7 @@ def _fold_blocks(blocks: list, opts: Options) -> list:
             eff = [_check_align(b.get("align"))] * t.count("\n")
         line_al += eff
         gbreaks += [acc + x for x in (b.get("breaks") or [])]
+        gspans += [(acc + int(a), acc + int(z)) for a, z in (b.get("formula_spans") or [])]
         acc += len(t)
     # 통 문자열의 **끝 개행은 마지막 줄을 끝내는 종결자**이지 빈 줄이 아니다.
     # AI `flatten_elements`가 `suffix = "\n" * (after + 1)`로 내보내는데 그 +1이
@@ -448,8 +481,10 @@ def _fold_blocks(blocks: list, opts: Options) -> list:
     for n, logical in enumerate(seg.split("\n")):
         k = bisect_right(starts, base) - 1
         lb = [g - base for g in gbreaks if base < g < base + len(logical)]
+        ls = [(max(a, base) - base, min(z, base + len(logical)) - base) for a, z in gspans
+              if a < base + len(logical) and z > base]
         al = line_al[n] if n < len(line_al) else ""
-        out += [(w, al) for w in wrap(logical, opts.cols, opts.wrap, lb, centers[k])]
+        out += [(w, al) for w in wrap(logical, opts.cols, opts.wrap, lb, centers[k], ls)]
         base += len(logical) + 1
     return out
 
@@ -959,6 +994,7 @@ def build_pages_from_job(job: dict) -> list:
         {
             "orig_page": int(src.get("orig_page", i + 1)),
             "blocks": [{"order": b.get("order", k), "text": b.get("braille", ""), "breaks": b.get("breaks") or [],
+                        "formula_spans": b.get("formula_spans") or [],
                         "heading_level": b.get("heading_level") or 0, "align": b.get("align") or "",
                         "line_alignments": b.get("line_alignments") or []}
                        for k, b in enumerate(src.get("blocks") or [])],

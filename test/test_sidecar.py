@@ -409,8 +409,8 @@ def test_translate_에_표를_넣으면_table_과_같다(mode):
 
 def test_표가_아니면_translate_응답에_표_칸이_없다():
     r = sidecar.translate("가나다")
-    # 3.4.43: `prefix_rows` · `suffix_rows` 신설(앱 요청 E1) — 여섯에서 여덟로 늘었다.
-    assert set(r) == {"cells", "breaks", "prefix_rows", "suffix_rows",
+    # 3.4.43: `prefix_rows` · `suffix_rows` 신설(앱 요청 E1) — 여섯에서 여덟로 늘었다. 3.4.54: `formula_spans`(#146) 아홉.
+    assert set(r) == {"cells", "breaks", "prefix_rows", "suffix_rows", "formula_spans",
                       "rule_trail", "dropped", "blocked", "unknown_tags"}
 
 

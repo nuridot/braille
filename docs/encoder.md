@@ -516,7 +516,7 @@ lr = SimpleNamespace(elements=[
 ```
 >>> flat = flatten_elements(make_bos(), lr)
 >>> flat[uuid.UUID(int=11)]
-FlatElement(text='\n⠀⠀⠀⠀⠀⠀⠼⠁⠲⠀⠈⠍⠁⠎⠺⠀⠓⠢⠈⠍⠧⠀⠚⠧⠂⠬⠶\n\n', trail=[], prefix='\n', suffix='\n\n', draft_texts=(), breaks=(10, 11, 14, 15, 16, 17, 19, 21, 22, 23, 26), draft_breaks=())
+FlatElement(text='\n⠀⠀⠀⠀⠀⠀⠼⠁⠲⠀⠈⠍⠁⠎⠺⠀⠓⠢⠈⠍⠧⠀⠚⠧⠂⠬⠶\n\n', trail=[], prefix='\n', suffix='\n\n', draft_texts=(), breaks=(10, 11, 14, 15, 16, 17, 19, 21, 22, 23, 26), draft_breaks=(), formula_spans=())
 >>> flat[uuid.UUID(int=12)].text
 '⠀⠀⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺⠀⠑⠥⠊⠵⠀⠈⠍⠁⠑⠟⠵⠀⠘⠎⠃⠀⠣⠲⠝⠀⠙⠻⠊⠪⠶⠚⠑⠱⠐⠀⠉⠍⠈⠍⠊⠵⠨⠕⠀⠠⠻⠘⠳⠕⠉⠀⠨⠿⠈⠬⠀⠠⠊⠗⠑⠛⠝⠀⠰⠣⠘⠳⠘⠔⠨⠕⠀⠣⠉⠕⠚⠒⠊⠲\n'
 >>> flatten_elements(make_bos())[uuid.UUID(int=11)].text   # layout_result 없이

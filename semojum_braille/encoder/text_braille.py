@@ -11,6 +11,7 @@ from semojum_braille.encoder.isolation import safe_translate
 from semojum_braille.encoder.regulations import make_rule_at
 from semojum_braille.encoder.symbol_rules import symbol_rule_spans
 from semojum_braille.encoder.translator import (
+    FORMULA_CELLS,
     element_type,
     _BLANK_TAG_RULE,
     blank_marker_spans,
@@ -78,8 +79,13 @@ class TextBraille:
 
     def _translate_one(self, opt: LLMOutput) -> BrailleOutput:
         # 논리 줄 + 음절 줄바꿈 offset. 32칸 줄바꿈은 layout이 수행(NLD-1.2.1).
-        with element_type(self._types.get(opt.element_id, "")):
-            lines, breaks = translate_body(opt.corrected_text)
+        formula_cells: list[list[str]] = []
+        token = FORMULA_CELLS.set(formula_cells)     # 줄마다 수식 셀열(P-26 · #1922)
+        try:
+            with element_type(self._types.get(opt.element_id, "")):
+                lines, breaks = translate_body(opt.corrected_text)
+        finally:
+            FORMULA_CELLS.reset(token)
         if len(breaks) == len(lines):
             breaks = [_keep_answer_pairs(ln, br) for ln, br in zip(lines, breaks)]
         # braille_text_list 기준 = 점자. rule_trail은 **점역사가 판단해야 할 자리**만 기록한다
@@ -127,4 +133,5 @@ class TextBraille:
             break_points=breaks,
             rule_trail=trail,
             box_borders=box_borders,
+            formula_cells=formula_cells if len(formula_cells) == len(lines) else [],
         )
