@@ -1,0 +1,2 @@
+# liblouis 표 · 고지는 원본 바이트 그대로 둔다(LGPL 사본, README 의 SHA-256). 윈도우 체크아웃이 줄 끝을 CRLF 로 바꾸지 않게 한다(#148).
+semojum_braille/encoder/liblouis/** -text
