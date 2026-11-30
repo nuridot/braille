@@ -49,3 +49,19 @@ def test_사이드카는_글_속_수식_구간을_낸다():
     (a, z), = r["formula_spans"]
     assert r["cells"][a:z] == "⠋⠦⠭⠢⠼⠁⠴⠋⠦⠭⠔⠼⠁⠴"          # f(x+1)f(x−1), 4302~4303행 같은 꼴
     assert sidecar.translate("봄이 오면 꽃이 핀다.")["formula_spans"] == []
+
+
+def test_자를_자리_바로_앞에서_시작한_수식은_수식_앞에서_자르고_연결표가_없다():
+    """#147 검토 1: 구간이 강제 절단 바로 앞 칸에서 시작하면(`점P$(1,2)$` 처럼 앞 글에 붙은 수식) IndexError 로 문서 전체가 실패했다."""
+    head, f = "⠫" * 9, "⠦⠼⠁⠂⠼⠃⠴"                     # 앞 글 아홉 칸 + 수식 (1,2)
+    for mode in ("syllable", "word"):
+        assert assist.wrap(head + f, 10, mode, [], formula_spans=[[9, 9 + len(f)]]) == [head, f]
+    rows = assist._fold_blocks([{"text": "⠫" * 31 + f, "breaks": [], "formula_spans": [[31, 31 + len(f)]]}],
+                               replace(assist.DEFAULT, cols=32))
+    assert [w for w, _ in rows] == ["⠫" * 31, f]
+
+
+def test_수식_맨_앞_수_앞에서_자르면_연결표가_없다():
+    """#147 검토 2: 수 앞으로 당긴 자리가 수식 시작이면 수식을 안 갈랐다. 한글 뒤 ⠠ 는 된소리표 · ㅅ 으로 읽힌다."""
+    line = "⠫" * 6 + "⠼⠁⠃⠉⠙⠢⠼⠑"                     # 앞 글 + 수식 1234+5
+    assert assist.wrap(line, 9, "syllable", [], formula_spans=[[6, len(line)]]) == ["⠫" * 6, "⠼⠁⠃⠉⠙⠢⠼⠑"]

@@ -350,13 +350,18 @@ def _formula_cut(line: str, start: int, cols: int, spans) -> tuple[int, bool]:
     분수표 뒤가 아닌 자리에서 바꾸면 줄 끝에 식의 연결표). 수표로 시작한 수(`⠼⠁⠃`) 안이면 그 수 앞에서 자른다. 이어지는
     줄이 수표 없는 숫자 셀로 시작하면 다른 글자로 읽힌다(C5). 수 하나가 줄보다 길면 그 자리에서 자른다."""
     cut = start + cols
-    if not any(a < cut < z for a, z in spans or ()):
+    inside = [a for a, z in spans or () if a < cut < z]
+    if not inside:
         return cut, False
+    a0 = inside[0]                     # 자를 자리를 품은 수식 구간의 시작
     cut -= 1
+    if cut <= a0:
+        # 구간이 자를 자리 바로 앞 칸에서 시작한다(`점P$(1,2)$` 처럼 앞 글에 붙은 수식 · 맞닿은 두 수식). 수식 앞에서 자르고
+        #   연결표를 안 단다 — 수식을 가르지 않았다(#147 검토 1, 종전에는 inside 가 비어 IndexError 로 문서 전체가 실패했다).
+        return (a0 if a0 > start else start + cols), False
     # 규정 예(4302행 `…⠋⠦⠭⠢⠼⠁⠴⠠` / `⠋⠦⠭⠔⠼⠁⠴`)는 닫는 괄호 뒤 · 다음 인수 앞에서 바꿨다. 그 자리가 이 줄 수식 안에
     #   있으면 거기까지 당긴다(함수 이름과 괄호를 안 가른다).
-    inside = [a for a, z in spans if a < cut < z]
-    k = next((j for j in range(cut, max(start, inside[0]) + 1, -1) if line[j - 1] in _FORMULA_CLOSE), 0)
+    k = next((j for j in range(cut, max(start, a0) + 1, -1) if line[j - 1] in _FORMULA_CLOSE), 0)
     if k:
         return k, True
     if line[cut - 1] == NUM_SIGN or line[cut] in _NUM_CELLS:     # 수표 바로 뒤 · 수가 다음 줄로 이어지는 자리
@@ -365,6 +370,9 @@ def _formula_cut(line: str, start: int, cols: int, spans) -> tuple[int, bool]:
             k -= 1
         if k - 1 > start and line[k - 1] == NUM_SIGN:
             cut = k - 1
+            if cut <= a0:
+                # 수가 수식 맨 앞이라 수 앞에서 자르면 수식을 안 가른다. 한글 뒤 ⠠ 는 된소리표 · ㅅ 으로 읽힌다(#147 검토 2)
+                return cut, False
     return cut, True
 
 
