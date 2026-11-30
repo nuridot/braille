@@ -397,7 +397,8 @@ def _run(opt: LLMOutput, translate_one, etype: str, hlevel: int,
 def _body(fe, text: str, breaks, blank_lines: bool = False, spans=()) -> dict:
     """요소 통 문자열 → `cells` · `breaks` · `prefix_rows` · `suffix_rows` · `formula_spans`.
 
-    `formula_spans` 는 `cells` 안 수식 구간 `[시작, 끝]` 이다(3.4.54, #146 · AI #1922). 접는 쪽이 이 안에서 강제로 자르면
+    `formula_spans` 는 `cells` 안 수식 구간이다. 반열린 `[시작, 끝)`(끝 칸은 안 듦), 좌표는 점역 뒤 점자 통 문자열(`cells`)
+    칸 번호다(3.4.54, #146 · AI #1922). 접는 쪽이 이 안에서 강제로 자르면
     줄 끝에 식의 연결표 ⠠ 를 단다(「수학 점자」 제66항, `assist.wrap`). `breaks` 와 같은 셈으로 당긴다. 표 · 초안은 빈 목록.
 
     `blank_lines` 면 이 요소 몫의 앞 · 뒤 빈 줄(`prefix` · `suffix`)을 싣는다. 앞 빈 줄은 개행 그대로, 뒤 빈 줄은 '줄 끝내기'

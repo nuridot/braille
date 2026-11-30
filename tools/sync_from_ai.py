@@ -195,6 +195,12 @@ def engine_regulations(text: str) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
+# 옮기지 않는 AI 모듈. `louis_tables.py` 는 liblouis C 소스를 파이썬으로 옮긴 LGPL-2.1-or-later 저작물이라, 공개 저장소 ·
+#   앱 배포는 대표 · 법무 확인(P-34) 뒤에 판단한다(AI #1921 독립 검토 2026-11-30). 없으면 `eng_braille` 이 한 번 경고하고
+#   우리 규칙으로 영어 약자를 낸다(AI 시험 `test_표_파서가_없는_판도_우리_규칙으로`).
+SKIP = {"louis_tables.py"}
+
+
 def sync_encoder(ai: Path) -> None:
     src = ai / "app" / "ai" / "braille"
     ENC.mkdir(parents=True, exist_ok=True)
@@ -203,7 +209,7 @@ def sync_encoder(ai: Path) -> None:
             f.unlink()
     for f in sorted(src.iterdir()):
         dst = ENC / f.name
-        if f.suffix not in (".py", ".json") or dst in OWN:
+        if f.suffix not in (".py", ".json") or dst in OWN or f.name in SKIP:
             continue
         text = f.read_text(encoding="utf-8")
         if f.name == "regulations.json":
