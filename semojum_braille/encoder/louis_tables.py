@@ -260,7 +260,11 @@ class Table:
         # 표 폴더 밖(절대 경로 · ../)은 열지 않고, 순환 include 는 멈춘다(upstream 도 표 검색 경로 안에서만 찾는다).
         root = os.path.realpath(TABLE_DIR)
         path = os.path.realpath(os.path.join(root, name))
-        if os.path.commonpath([path, root]) != root:
+        try:
+            inside = os.path.commonpath([path, root]) == root
+        except ValueError:                      # 윈도우: 드라이브가 다르다
+            inside = False
+        if not inside:
             raise ValueError(f'table outside the table folder: {name}')
         if path in self._loading:
             raise ValueError(f'circular include: {name}')
