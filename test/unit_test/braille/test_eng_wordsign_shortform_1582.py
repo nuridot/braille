@@ -39,6 +39,9 @@ def test_제37항_낱말은_로마자표_바로_뒤에서_풀어_쓴다(word, ce
     ("blindness", "⠃⠇⠰⠎"),            # (c) 뒤 조각은 낱말 첫머리가 아니라 끝 묶음표(ness)를 쓴다
     ("friends", "⠋⠗⠎"),
     ("littler", "⠇⠇⠗"),
+    # 단축형 목록(부록 1)에 든 낱말은 10.9.3 조건과 무관하게 단축형이다(10.9.2(a) 5518~5522행).
+    ("goodies", "⠛⠙⠊⠑⠎"),            # 목록 goodie(8889행) + s 는 단축형 그대로(8690~8692행)
+    ("unfriendly", "⠥⠝⠋⠗⠇⠽"),        # 목록 8877행
 ])
 def test_긴_낱말_안_단축형(word, cells):
     assert E.translate_word(word) == cells
@@ -46,9 +49,9 @@ def test_긴_낱말_안_단축형(word, cells):
 
 @pytest.mark.parametrize("word,cells", [
     ("blinded", "⠃⠇⠔⠙⠫"),             # 뒤가 모음
-    ("goodies", "⠛⠕⠕⠙⠊⠑⠎"),           # 뒤가 모음
+    ("Goodacre", "⠠⠛⠕⠕⠙⠁⠉⠗⠑"),       # 뒤가 모음(10.9.3 But, 규정서 5609행 ,goodacre)
     ("bisquick", "⠃⠊⠎⠟⠥⠊⠉⠅"),         # 첫머리가 아님
-    ("unfriendly", "⠥⠝⠋⠗⠊⠢⠙⠇⠽"),      # 첫머리가 아님
+    ("Portlittle", "⠠⠏⠕⠗⠞⠇⠊⠞⠞⠇⠑"),   # 첫머리가 아님(5611~5612행 ,portlittle)
 ])
 def test_조건_밖은_단축형을_안_쓴다(word, cells):
     assert E.translate_word(word) == cells

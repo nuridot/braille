@@ -26,5 +26,9 @@ jobs:
           dotnet-version: "8.0.x"
       - run: pip install ".[test]"      # 앱에는 [kiwi] 를 안 싣는다
       - run: pytest -q
+      - name: 앱과 같은 꼴로 묶어 liblouis 파서 교체 확인(LGPL-2.1 제6조, #148)
+        run: |
+          pip install pyinstaller==6.22.3
+          python tools/check_pyinstaller_swap.py "${{ runner.temp }}/pyi"
       - name: C# 에서 사이드카 부르기
         run: dotnet run --project examples/csharp-sidecar -c Release -- "${{ steps.py.outputs.python-path }}"

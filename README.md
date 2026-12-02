@@ -3,8 +3,8 @@
 [![시험](https://github.com/Semojum/braille/actions/workflows/test.yml/badge.svg)](https://github.com/Semojum/braille/actions/workflows/test.yml)
 [![윈도우](https://github.com/Semojum/braille/actions/workflows/windows.yml/badge.svg)](https://github.com/Semojum/braille/actions/workflows/windows.yml)
 ![파이썬](https://img.shields.io/badge/python-3.10%20%7C%203.12%20%7C%203.13-blue)
-![판](https://img.shields.io/badge/version-3.4.54-blue)
-![라이선스](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green)
+![판](https://img.shields.io/badge/version-3.4.55-blue)
+![라이선스](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0%20(liblouis%20LGPL--2.1%2B)-green)
 
 한국어 묵자를 점자로 옮기고(점역), 점자를 묵자로 되돌리는(역점역) 파이썬 라이브러리입니다.
 
@@ -116,5 +116,6 @@ pip install "semojum-braille[kiwi] @ git+https://github.com/Semojum/braille"
 ## 라이선스
 
 MIT 또는 Apache License 2.0 중 받는 쪽이 고릅니다.
+**liblouis 구성요소(`semojum_braille/encoder/louis_tables.py` · `semojum_braille/encoder/liblouis/`)는 두 라이선스 밖이고 LGPL-2.1-or-later 를 따릅니다.**
 **데이터 파일(규정 조항 · 낱말 목록 · 음절 빈도 · 역대응표 · 기호 표)은 두 라이선스 밖이고 각자의 출처를 따릅니다.**
 의존 라이선스와 함께 [NOTICE.md](NOTICE.md) 를 보십시오.

@@ -7,8 +7,8 @@ name = "semojum-braille"
 dynamic = ["version"]   # semojum_braille/__init__.py 의 __version__ 한 곳(아래 tool.setuptools.dynamic)
 description = "세모점 점역·역점역 엔진: 묵자를 한국어 점자로 옮기고, 점자를 묵자로 되돌린다"
 readme = "README.md"
-license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+license = "(MIT OR Apache-2.0) AND LGPL-2.1-or-later"   # liblouis 구성요소(encoder/louis_tables.py · encoder/liblouis/)만 LGPL, NOTICE.md
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "semojum_braille/encoder/liblouis/COPYING.LESSER"]
 requires-python = ">=3.10"   # 하한이다. 3.10 · 3.12 · 3.13 에서 시험했다
 dependencies = [
     "braillify==2.0.1",
@@ -22,7 +22,11 @@ kiwi = ["kiwipiepy>=0.23,<0.24"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["semojum_braille", "semojum_braille.encoder", "semojum_braille.decoder"]
+packages = ["semojum_braille", "semojum_braille.encoder", "semojum_braille.decoder", "semojum_braille.__pyinstaller"]
+
+[project.entry-points.pyinstaller40]
+# 앱이 PyInstaller 로 묶을 때 louis_tables 를 .py 파일로 싣는 훅(LGPL-2.1 제6조 교체 가능성, #148)
+hook-dirs = "semojum_braille.__pyinstaller:get_hook_dirs"
 
 [tool.setuptools.dynamic]
 version = {attr = "semojum_braille.__version__"}
@@ -30,5 +34,5 @@ version = {attr = "semojum_braille.__version__"}
 [tool.setuptools.package-data]
 # 앱이 사이드카를 실어 내면 braillify 를 같이 실어 낸다. 휠에 고지 파일이 없어 여기 싣는다(#32, NOTICE.md ②).
 "semojum_braille" = ["third_party/*/*"]
-"semojum_braille.encoder" = ["*.json"]
+"semojum_braille.encoder" = ["*.json", "liblouis/COPYING.LESSER", "liblouis/README.md", "liblouis/tables/*"]
 "semojum_braille.decoder" = ["*.json"]

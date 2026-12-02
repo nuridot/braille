@@ -4,6 +4,7 @@
 
 옮기는 것
 - `app/ai/braille/*.py`·`*.json` → `semojum_braille/encoder/`
+- `app/ai/braille/liblouis/`(liblouis 표 8 · `COPYING.LESSER` · `README.md`, LGPL-2.1-or-later) → `semojum_braille/encoder/liblouis/` 폴더째
 - `app/ai/gates.py` → `semojum_braille/encoder/gates.py` (translator 가 G3 `strip_format_tokens` 를 부른다)
 - `app/schemas/content.py` 중 엔진이 쓰는 다섯 타입 → `semojum_braille/schemas.py`
 - `app/utils/braille_back.py` → `semojum_braille/decoder/back.py`
@@ -195,10 +196,10 @@ def engine_regulations(text: str) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
-# 옮기지 않는 AI 모듈. `louis_tables.py` 는 liblouis C 소스를 파이썬으로 옮긴 LGPL-2.1-or-later 저작물이라, 공개 저장소 ·
-#   앱 배포는 대표 · 법무 확인(P-34) 뒤에 판단한다(AI #1921 독립 검토 2026-11-30). 없으면 `eng_braille` 이 한 번 경고하고
-#   우리 규칙으로 영어 약자를 낸다(AI 시험 `test_표_파서가_없는_판도_우리_규칙으로`).
-SKIP = {"louis_tables.py"}
+# 옮기지 않는 AI 모듈. 2026-12-01 대표 결정 P-34 (가) 로 `louis_tables.py`(liblouis C 소스를 옮긴 LGPL-2.1-or-later 저작물)도
+#   옮긴다. 표 · 고지는 `LIBLOUIS` 폴더째 같이 옮긴다(NOTICE.md 「liblouis 구성요소」, #148).
+SKIP: set[str] = set()
+LIBLOUIS = "liblouis"          # 표 8 · COPYING.LESSER · README.md. 한 글자도 고치지 않고 옮긴다(LGPL-2.1 제1조 · 제2조)
 
 
 def sync_encoder(ai: Path) -> None:
@@ -215,6 +216,9 @@ def sync_encoder(ai: Path) -> None:
         if f.name == "regulations.json":
             text = engine_regulations(text)
         dst.write_text(rewrite(text, REWRITES) if f.suffix == ".py" else text, encoding="utf-8")
+    if (ENC / LIBLOUIS).exists():
+        shutil.rmtree(ENC / LIBLOUIS)
+    shutil.copytree(src / LIBLOUIS, ENC / LIBLOUIS, ignore=shutil.ignore_patterns("__pycache__"))
     gates = (ai / "app" / "ai" / "gates.py").read_text(encoding="utf-8")
     gates = gates.replace("from app.utils.logger import get_logger\n", "import logging\n")
     gates = gates.replace("logger = get_logger(__name__)", "logger = logging.getLogger(__name__)")

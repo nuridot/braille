@@ -99,6 +99,12 @@ _ITEM_HEAD = re.compile(
     r"|[가-힣]\.\s"                   # 가.
     r"|\d+\.\s)"                    # 1.
 )
+# 글머리 기호 · 줄표 글머리(원장 C-224, B-27 · A-57). 「점자 도서 제작 지침」 2장 3절 5. 1)(재추출 1434행) 「문단 시작 위치의
+#   글머리 기호는 3칸에 표기」, [예 2-32](1436~1480행)는 `◎` · `○` 줄과 그 밑 `- ` 줄을 원문 줄마다 3칸에서 연다.
+#   위 항목 머리와 섞어 세지 않는다 — `• 표는 …` 뒤 원문 줄 끝에서 끊긴 `(가)의 …` 가 항목 머리 둘로 잡혀 이어지는 줄까지 들었다
+#   (ai 0원 어림 001 쪽 7). `○` 는 뒤가 빈칸일 때만(`○번 문제` 는 빈자리 숨김표). `□` 는 채울 빈칸 표시(원장 C-04)라 뺀다.
+#   글상자 안(지문 · 〈보기〉)은 「점자 자료 제작 지침」 4.2.3(2)(재추출 2344~2346행) 강제 줄바꿈 5칸 자리라 이 규칙 밖이다(005 쪽 5).
+_BULLET_HEAD = re.compile(r"^(?:[◎●•◦▪■◆◇▶▷]|○(?=\s)|[-–]\s)")
 # 보기 항목 자모 글머리(`ㄱ. ` `ㄴ. `)도 항목 머리다(#1169, 줄 잇기 `pipeline._is_list_head` 와 같은 스위치).
 # 「점자 도서 제작 지침」 〈보기〉 예는 항목마다 줄을 바꾸고 2칸 들인다(재추출본 3201~3205행 묵자 ↔ 3243~3249행 점자).
 _ITEM_HEAD_JAMO = re.compile(r"^[ㄱ-ㅎ]\.\s")
@@ -611,6 +617,31 @@ _Q_NUM_ONLY_RE = re.compile(r"\d{1,2}\.?")
 #   **요소가 이 한 줄뿐**일 때만 머리로 본다(마침표 없는 제목, 40자 안).
 _EXPL_HEAD_RE = re.compile(r"\d{2}\s+[가-힣][^.?!\n]{0,40}")
 
+# 원장 C-221(B-27 · A-57, 2026-11-30) — 번호로 여는 발문 · 한 자리 해설 문항 머리 앞 빈 줄. 「점자 자료 제작 지침」 4.1.2(1)
+#   줄띄기(재추출 2304~2314행) ① 문항과 문항 사이(2306행) · ② 지문 다음에 이어지는 발문 사이(2311행), 「점자 도서 제작 지침」 3장
+#   평가 문제 2)(2)(2989행) 「지시문과 발문의 이전 줄은 각각 한 줄을 띈다」.
+#   · 발문: 요소 첫 줄이 번호(한두 자리) + 빈칸으로 열고, 끝 줄이 물음(`?` · `[n점]`) · 지시(`…시오`)로 닫는 글 요소
+#   · 해설 문항 머리 한 자리(`3 인더스 문명의 이해`): 두 자리(`_EXPL_HEAD_RE`, #1810)와 같은 꼴, 요소가 이 한 줄뿐일 때
+#   앞 요소가 대괄호 한 줄(출처 제목 `[2026학년도 수능 6월 모의평가]` · 문항 코드 `[26008-0158]`)이면 그 줄에 딸린 발문이라
+#   붙인다(제목이라는 조건은 지침에 없어 뺐다, #1929 검토). gold(ai A-57 자 3판 · 엔진 3.4.53, dev · val 11권 경계 30,768, 홀드아웃 없음): 발문 앞 0→1 이득 86 · 손해 0,
+#   한 자리 해설 머리 이득 333 · 손해 0(거름 전 손해 18 · 3 은 모두 출처 제목 · 코드 줄 뒤).
+_STEM_HEAD_RE = re.compile(r"\d{1,2}\s+\S")
+_STEM_END_RE = re.compile(r"(?:[?？]\s*(?:\[\s*\d(?:\.\d)?\s*점\s*\])?|시오\.?)\s*$")
+_EXPL_HEAD1_RE = re.compile(r"\d\s+[가-힣][^.?!\n]{0,40}")
+_BRACKET_LINE_RE = re.compile(r"\[[^\]]*\]")
+
+
+def _stem_lead(corrected_text: str, etype: str, prev_src: str) -> bool:
+    """이 글 요소 앞에 문항 빈 줄을 두는가(발문 · 한 자리 해설 문항 머리, 원장 C-221). 요소 첫 줄 판정이라 앞 요소를 본다."""
+    if etype != "text" or _BRACKET_LINE_RE.fullmatch(_TAG_RE.sub("", prev_src or "").strip()):
+        return False
+    ls = [t for t in (_TAG_RE.sub("", ln).strip() for ln in (corrected_text or "").split("\n")) if t]
+    if not ls:
+        return False
+    if len(ls) == 1 and _EXPL_HEAD1_RE.fullmatch(ls[0]) and not ls[0].endswith("다"):   # `3 대 1로 이겼다` 는 문장
+        return True
+    return bool(_STEM_HEAD_RE.match(ls[0]) and _STEM_END_RE.search(ls[-1]))
+
 
 def _is_q_head(src_line: str) -> bool:
     """원문 한 줄이 문항 머리 · 묶음 지시인가(태그 · 들여쓰기를 뗀 줄머리)."""
@@ -680,10 +711,31 @@ def _is_tn_head_line(line: str) -> bool:
     return s.endswith(_TN_MARK_BR + "⠐⠂") and _is_tn_line(s[:-2])
 
 
+# 원장 C-222(B-27 · A-57, 2026-11-30) — 지문 글상자 아래 테두리 바로 다음 선택지 줄(`①`~`⑤`, 점형 ⠼ + 아래 칸 숫자 + 빈칸)은
+#   붙인다. 「점자 도서 제작 지침」 1장 2절 5. 2)(6)(재추출 489~490행)은 글상자 위아래에 빈 줄을 두지만, 같은 지침 예
+#   [예 2-10](유니코드 점자본 1016~1021행) · 「점자 자료 제작 지침」 [예 2-21](1224~1230행) · 평가 문제 예(2438~2447행)는
+#   셋 다 아래 테두리 다음 줄에 선택지를 빈 줄 없이 적는다(예는 한 줄에 선택지 여럿). gold(ai A-57 자 3판 · 엔진 3.4.53,
+#   dev · val 11권) 상자 끝 → ① 줄 붙임 121 · 띄움 28 인데, 띄운 28 은 시험 선택지가 아니라 개념 정리 번호 항목이었다(쌍점 풀이
+#   `③ 층상 구조: …` 13 · 소제목 `③ 특징` 14, 001 · 013). 그래서 선택지 꼴만 붙인다: 마침표로 끝나고 쌍점이 없는 줄(붙임 92 ·
+#   띄움 0) · 한 줄에 선택지 여럿(지침 예 꼴). ai 어림(1c8ce848 판, 넓은 규칙)에서 001 −0.19%p · 나빠진 쪽 67 이 모두 이 28 자리였다.
+_CHOICE_MARK_RE = re.compile("⠼[⠂⠆⠒⠲⠢]⠀")
+_CHOICE_HEAD_RE = re.compile("⠀*⠼[⠂⠆⠒⠲⠢]⠀")
+_COLON_BR = "⠐⠂"
+
+
+def _is_choice_line(line: str) -> bool:
+    """시험 선택지 줄인가 — ① 로 열고 마침표로 끝나며 쌍점 풀이가 아닌 줄, 또는 한 줄에 선택지가 여럿인 줄(원장 C-222)."""
+    if not _CHOICE_HEAD_RE.match(line):
+        return False
+    body = line.rstrip("⠀ ")
+    return len(_CHOICE_MARK_RE.findall(body)) >= 2 or (body.endswith("⠲") and _COLON_BR not in body)
+
+
 def _hugs_prev(first_line: str, prev_line: str) -> bool:
-    """이 줄이 앞 줄에 딸려 빈 줄 없이 붙는가(위 주석 ① · ②)."""
+    """이 줄이 앞 줄에 딸려 빈 줄 없이 붙는가(위 주석 ① · ② · 원장 C-222 선택지)."""
     return ((_box_kind(first_line) == "top" and _is_tn_head_line(prev_line))
-            or (_box_kind(prev_line) == "bottom" and bool(_SOURCE_LINE_RE.match(first_line))))
+            or (_box_kind(prev_line) == "bottom" and bool(_SOURCE_LINE_RE.match(first_line)
+                                                          or _is_choice_line(first_line))))
 
 
 def _tn_blanks(lines: list[str], etype: str = "text") -> tuple[frozenset, bool, bool]:
@@ -1174,7 +1226,7 @@ class LayoutBraille:
         body.sort(key=lambda b: meta.get(b.element_id, _DEFAULT_META)[1])
 
         # (heading_level, etype, 조판 줄, 요소 머리 글상자, 요소 끝 글상자, 요소 첫 줄이 문항 머리)
-        formatted: list[tuple[int, str, list[str], bool, bool, bool]] = []
+        formatted: list[tuple[int, str, list[str], bool, bool, bool, str]] = []
         total = 0
         forced_total = 0
         zone = _question_zone(body, meta)          # 글상자 빈 줄 — 응답(`flatten_elements`)과 같은 판정
@@ -1185,7 +1237,9 @@ class LayoutBraille:
             etype, _order, hlevel = meta.get(bo.element_id, _DEFAULT_META)
             off = zone[bo.element_id] or not bo.box_borders
             _tn_at, tn_lead, tn_tail = _tn_blanks(bo.braille_lines, etype)
-            q_lead = _q_blanks(bo.braille_lines, bo.corrected_text or "", etype)[1] or tn_lead   # 조판이 줄을 접기 전에
+            first_logical = next((ln for ln in bo.braille_lines if ln.strip(" ⠀")), "")   # 접기 전 첫 논리 줄(C-222 판정)
+            q_lead = (_q_blanks(bo.braille_lines, bo.corrected_text or "", etype)[1] or tn_lead   # 조판이 줄을 접기 전에
+                      or _stem_lead(bo.corrected_text or "", etype, prev_src))
             el_lines, forced = self._format_element(bo, etype, hlevel, tight=off, box_depth=depth,
                                                     prev_src=prev_src, prev_line=prev_br)
             q_lead = q_lead or self._ref_lead
@@ -1195,7 +1249,7 @@ class LayoutBraille:
                 continue
             prev_src, prev_br = _last_src(bo.corrected_text), next((x for x in reversed(el_lines) if x.strip(" ⠀")), "")
             _at, box_lead, box_tail = _box_blanks(el_lines, off)
-            formatted.append((hlevel, etype, el_lines, box_lead, box_tail or tn_tail, q_lead))
+            formatted.append((hlevel, etype, el_lines, box_lead, box_tail or tn_tail, q_lead, first_logical))
             total += len(el_lines)
             forced_total += forced
 
@@ -1243,7 +1297,9 @@ class LayoutBraille:
             lead, tail = _lead_blanks(el_lines), _tail_blanks(el_lines)
             body = el_lines[lead:len(el_lines) - tail] or el_lines
             before, after = max(before, min(lead, 1)), max(after, min(tail, 1))
-            if _joins_visual_run(etype, prev_type, body[0], prev_line) or _hugs_prev(body[0], prev_line):
+            # 선택지 꼴(C-222)은 접기 전 논리 줄로 본다 — 32칸 접은 첫 줄은 마침표가 다음 줄로 넘어가 응답 조립과 갈린다
+            first = blk[6] if len(blk) >= 7 and blk[6] else body[0]
+            if _joins_visual_run(etype, prev_type, body[0], prev_line) or _hugs_prev(first, prev_line):
                 before = pending = 0
             if (pending or before) and lines:       # 두 줄 이상 띄는 자리는 규정에 없다
                 lines.append("")
@@ -1449,6 +1505,9 @@ class LayoutBraille:
         # 묵자 창 글은 첫 줄에 들여쓰기 태그가 붙어 온다(`pipeline._print_contents`, mode b · 앱 다시 점역).
         # 태그를 떼고 봐야 첫 항목도 항목 머리다. 종전에는 첫 줄만 0칸이 됐다(하네스 ⑥, 2027 dev · val 2%).
         heads = [i for i, ln in enumerate(src) if _is_item_head(split_indent(ln.strip())[1])]
+        bullets = [] if any(_is_border_line(ln) for ln in bo.braille_lines) else \
+            [i for i, ln in enumerate(src) if _BULLET_HEAD.match(split_indent(ln.strip())[1])]
+        heads = sorted(set(heads if len(heads) >= 2 else []) | set(bullets if len(bullets) >= 2 else []))   # 갈래마다 둘 이상
         if len(heads) < 2:                   # 항목이 하나뿐이면 기본 동작으로 충분
             return
         # 요소 첫 내용 줄(테두리 안 첫 줄)은 항목 머리가 아니어도 새 문단이다 — 발문 · 상자 안 첫 줄(#1532).
@@ -2093,6 +2152,7 @@ def flatten_elements(
         off = zone[bo.element_id] or not bo.box_borders
         blank_at, box_lead, box_tail = _box_blanks(lines, off)
         q_at, q_lead = _q_blanks(lines, bo.corrected_text or "", etype)
+        q_lead = q_lead or _stem_lead(bo.corrected_text or "", etype, prev_src)
         tn_at, tn_lead, tn_tail = _tn_blanks(lines, etype)
         r_at, r_lead = _ref_alone_blanks(lines, bo.corrected_text or "", depth, prev_src, prev_line, etype)
         seps = _with_box_blanks(seps, blank_at | q_at | tn_at | r_at)

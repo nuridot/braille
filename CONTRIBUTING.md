@@ -8,6 +8,7 @@
 | 이 저장소 | AI 저장소 |
 |---|---|
 | `semojum_braille/encoder/*.py` · `*.json` (`__init__.py` 빼고) | `app/ai/braille/` |
+| `semojum_braille/encoder/liblouis/` (표 8 · `COPYING.LESSER` · `README.md`) | `app/ai/braille/liblouis/` |
 | `semojum_braille/encoder/gates.py` | `app/ai/gates.py` |
 | `semojum_braille/schemas.py` | `app/schemas/content.py` 의 다섯 타입 |
 | `semojum_braille/decoder/back.py` | `app/utils/braille_back.py` |
@@ -61,3 +62,9 @@ python tools/check_docs.py
 ## 낱말 목록 다시 만들기
 
 `tools/build_word_list.py <묵자 json 폴더>` 로 만듭니다. 영어 교재는 넣지 않습니다. 목록을 바꾸면 kiwi 와 견준 측정([docs/decoder.md](docs/decoder.md) 1절)을 다시 합니다.
+
+## 라이선스
+
+기여는 저장소와 같은 MIT · Apache-2.0 두 라이선스로 받습니다. **예외: `semojum_braille/encoder/louis_tables.py` 와
+`semojum_braille/encoder/liblouis/` 에 대한 기여는 LGPL-2.1-or-later 로 받습니다**(liblouis 를 바탕으로 한 저작물, [NOTICE.md](NOTICE.md)).
+`liblouis/tables/` 의 표는 원본 그대로 둡니다. 고치지 않습니다.

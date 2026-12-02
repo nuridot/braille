@@ -313,3 +313,6 @@ test/unit_test/braille/test_unit_gloss_times_1894.py
 test/unit_test/braille/test_vertical_bar_r78.py
 # AI #1922 (3.4.54, P-26 수식 구간)
 test/unit_test/braille/test_formula_spans_1922.py
+# AI #1921 (3.4.55, P-34 liblouis 영어 표) · #1929 (발문 · 해설 머리 빈 줄)
+test/unit_test/braille/test_louis_tables_b23.py
+test/unit_test/braille/test_stem_blank_1928.py

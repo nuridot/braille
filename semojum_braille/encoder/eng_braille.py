@@ -32,6 +32,8 @@ letter-group 약자(th·ed·st·er·ow·en·in·ch·gh·be)만 구현돼 단어 
 """
 from __future__ import annotations
 
+import logging
+import os
 import re
 import unicodedata
 from functools import lru_cache
@@ -398,7 +400,77 @@ def translate_word(word: str, ebae: bool = False, uncontracted: bool = False) ->
     return _render_modified(_translate_word(word, ebae, uncontracted))
 
 
+_LOUIS_BROKEN: list[str] = []      # 표를 못 읽은 까닭(한 번 경고하고 그 뒤로는 우리 규칙)
+
+
+@lru_cache(maxsize=65536)
+def _louis_word(word: str) -> str | None:
+    """UEB 2급 낱말 약자를 liblouis en-ueb-g2 표로 낸다(P-21 (라), 대표 결정 2026-11-27). 표는 `liblouis/tables/` 에 고치지 않은
+    사본으로 두고 `louis_tables`(liblouis C 소스를 옮긴 LGPL-2.1-or-later 모듈)가 읽는다. 형태소 · 발음 경계 약자(UEB 10.9 ·
+    10.11)처럼 사전이 있어야 갈리는 자리를 표의 낱말 목록이 가른다.
+    표가 정의하지 않은 글자(병음 `ǜ` · `Ǻ` 같은 악센트 16자, B-23 검토 1)는 None 이라 부르는 쪽이 우리 규칙으로 간다.
+    표 폴더를 못 읽으면(엔진을 옮기며 데이터가 빠진 경우, 검토 3) 한 번 경고하고 그 뒤로 None."""
+    if _LOUIS_BROKEN:
+        return None
+    try:
+        from semojum_braille.encoder import louis_tables   # 엔진 저장소에 표 파서를 안 옮긴 판(법무 확인 전)도 우리 규칙으로 돈다
+        louis_tables.get_table()
+    except Exception as e:                        # 표 · 파서가 빠졌거나 깨짐(재검토: 깨진 표의 IndexError 도)
+        _LOUIS_BROKEN.append(repr(e))
+        logging.getLogger(__name__).warning("liblouis 표를 못 읽어 영어 약자를 우리 규칙으로 낸다: %r", e)
+        return None
+    try:
+        out = louis_tables.translate_word(word)
+    except ValueError:                            # 표가 정의하지 않은 글자 — 이 낱말만 우리 규칙으로
+        return None
+    # 머리 1종 지시자 ⠰ 는 떼고 문맥으로 정하는 우리 길(`translate` 의 grade1)에 맡긴다.
+    return out[1:] if out.startswith("⠰") else out
+
+
+# liblouis 3.20 표에 예외가 없어 통일영어점자 규정서와 다르게 나오는 낱말. 우리 규칙은 규정서대로 낸다.
+#   hoity-toity 는 ity 약자를 안 쓴다(10.8.3, 규정서 5428 · 9783행. 붙임표 앞뒤를 따로 옮기므로 두 낱말로 든다) ·
+#   mod cons = mod 3s(10.6.4, 4873 · 9936행)
+_LOUIS_EXCEPT = frozenset({"hoity", "toity", "cons"})
+# ain 뒤 여성 어미 ess 는 ness 약자를 안 쓴다(10.8.4, 5431~5432행 · 10.10.2 But captainess = capta9ess 5686행). liblouis 는
+#   chieftainess 만 맞고 captainess · villainess 를 ness 로 줄였다. 우리 규칙(`_apply_groups` 10.8.4 자리)은 ainess 를 다 맞힌다.
+#   en 뒤(citizeness · heatheness 5436~5437행)는 liblouis 가 맞고 우리 규칙이 틀려 liblouis 에 둔다.
+_LOUIS_RULES_SUFFIX = ("ainess", "ainesses")
+# 표 파서(`louis_tables`)가 옮긴 범위는 글자와 낱말 안 아포스트로피뿐이다(숫자 모드 · 문장 부호 안 옮김). `7th` · `www.sch.kr` ·
+#   바깥 작은따옴표 `'hello'` 는 우리 규칙으로.
+_LOUIS_SCOPE_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
+
+
+def _louis_ok(word: str) -> bool:
+    low = word.lower()
+    return (bool(_LOUIS_SCOPE_RE.fullmatch(word)) and not (len(word) > 1 and word.isupper()) and not _letter_run(word)
+            and low not in _LOUIS_EXCEPT and not low.endswith(_LOUIS_RULES_SUFFIX))
+
+
+# 같은 글자를 대소문자로 짝지어 이은 낱말(유전자형 `AABbDd` · `AaBb` · `Tt` · `aabb`)은 낱자 나열이지 영어 낱말이 아니다. liblouis 는
+#   `bb` 를 묶음 기호 ⠆ 로 줄였다(eval 21:31, 001 생명과학 해설 24곳 · 14쪽, 정답 ⠃⠃). 지금 엔진 규칙으로 둔다(pm 21:31).
+_LETTER_PAIRS_RE = re.compile(r"(?:([A-Za-z])(?i:\1))+")
+
+
+def _letter_run(word: str) -> bool:
+    """영어 낱말 꼴(모두 소문자 · 모두 대문자 · 첫 글자만 대문자)이 아닌 대소문자 섞임은 낱자 나열이다.
+    다른 대립 유전자를 이은 유전자형 `ACACbbDd` · `AACBbdd` 는 같은 글자 짝 정규식에 안 걸려 liblouis 가 `bb` 를 ⠆ 로
+    줄였다(eval 00:02, 001 해설 43쪽 4칸 · pm 00:02 거름 넓히기). `iPhone` · `McDonald` 같은 이름도 우리 규칙으로 간다."""
+    letters = re.sub(r"[^A-Za-z]", "", word)
+    return bool(_LETTER_PAIRS_RE.fullmatch(word)) or not (
+        letters.islower() or letters.isupper() or (letters[:1].isupper() and letters[1:].islower()))
+
+
 def _translate_word(word: str, ebae: bool = False, uncontracted: bool = False) -> str:
+    # 대문자로만 된 낱말(`WHO` · `CAN` · `IT`)은 약어라 우리 규칙으로 둔다 — liblouis 는 낱말 약자를 붙였다(`,,c`).
+    # 역점역 왕복(`ebae`)은 옛 EBAE 책 규칙이라 우리 규칙으로. 되돌리기 `ENG_ENGINE=rules`(호출 때 읽음).
+    if not uncontracted and not ebae and os.environ.get("ENG_ENGINE", "liblouis") == "liblouis" and _louis_ok(word):
+        out = _louis_word(word)
+        if out is not None:
+            return out
+    return _translate_word_rules(word, ebae, uncontracted)
+
+
+def _translate_word_rules(word: str, ebae: bool = False, uncontracted: bool = False) -> str:
     """영어 낱말 하나 → Grade 2 점자.
 
     약어·단위는 축약하지 않고 글자 그대로 적는다 — 축약하면 ATP·mV·pH·mmHg 같은
@@ -700,9 +772,23 @@ def _spell_lower_wordsign(low: str, text: str, m: re.Match, before: str, after: 
     return _lower_touch(left) or _lower_touch(right)
 
 
-@lru_cache(maxsize=4096)
 def translate(text: str, ebae: bool = False, grade1: str = "", uncontracted: bool = False,
               before: str = "", after: str = "") -> str:
+    """영어 구간 문자열 → Grade 2 점자. 본문은 `_translate_impl`, 캐시 열쇠에 `ENG_ENGINE` 을 넣는다(B-23 검토 4)."""
+    return _translate_cached(text, ebae, grade1, uncontracted, before, after, os.environ.get("ENG_ENGINE", "liblouis"))
+
+
+@lru_cache(maxsize=4096)
+def _translate_cached(text, ebae, grade1, uncontracted, before, after, engine):   # engine 은 캐시 열쇠로만 쓴다
+    return _translate_impl(text, ebae, grade1, uncontracted, before, after)
+
+
+translate.cache_clear = _translate_cached.cache_clear
+translate.cache_info = _translate_cached.cache_info
+
+
+def _translate_impl(text: str, ebae: bool = False, grade1: str = "", uncontracted: bool = False,
+                    before: str = "", after: str = "") -> str:
     """영어 구간 문자열 → Grade 2 점자(낱말 단위 적용, 그 외 문자는 그대로).
 
     캐시가 붙은 이유 — `_break_offsets`가 줄바꿈 지점을 찾으려고 문자 위치마다 접두를
@@ -794,7 +880,13 @@ def translate(text: str, ebae: bool = False, grade1: str = "", uncontracted: boo
                 out.append(("" if plain.startswith("⠰⠰") or not mark else _GRADE1) + plain)
                 last = m.end()
                 continue
-        out.append((_GRADE1 if mark else "") + (passage.get(k) or translate_word(w, ebae)))
+        # 홀로 서지 않은 조각(`7th` 의 th · `www.sch.kr` 의 sch)은 liblouis 표가 앞뒤 문맥 없이 홀로 선 낱말로 읽어 묶음 약자를
+        #   풀어 버린다(⠞⠓). 그 조각은 문맥을 보는 우리 규칙으로(B-23).
+        body = passage.get(k) or (translate_word(w, ebae) if alone else _render_modified(_translate_word_rules(w, ebae)))
+        out.append((_GRADE1 if mark else "") + body)
         last = m.end()
     out.append(text[last:])
     return _render_modified("".join(out))
+
+
+translate.__wrapped__ = _translate_impl   # 캐시 없는 원본(시험이 바이트 같음을 본다)
