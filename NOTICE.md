@@ -53,12 +53,14 @@ github.com/dev-five-git/braillify 의 `LICENSE` · `NOTICE` 가 모두 Apache-2.
 - 출처: https://github.com/liblouis/liblouis (v3.20.0). 저작권자는 `liblouis/README.md` 표와 각 파일 머리말 그대로다.
 - 다른 엔진 코드와 섞지 않은 별도 모듈이다. 동적 라이브러리(`liblouis.so` · ctypes)는 부르지 않는다. 표나 파서가 없거나 못
   읽으면 엔진이 한 번 경고하고 우리 규칙으로 영어 약자를 낸다.
-- **바꿔 끼울 수 있다.** 받는 쪽은 이 두 경로의 파일을 고쳐 갈아 끼울 수 있고, 엔진은 실행 때 그 파일을 읽는다. 앱이
-  PyInstaller 로 엔진을 묶을 때도 파서가 실행 파일 안 바이트코드가 아니라 `.py` 파일로 실리도록 이 패키지에 훅을 넣었다
-  (`semojum_braille/__pyinstaller/`, 진입점 `pyinstaller40`).
+- 받는 쪽이 이 두 경로의 파일을 고쳐 갈아 끼울 수 있게 했다. 엔진은 실행 때 그 파일을 읽는다. 앱이 PyInstaller 로 엔진을
+  묶을 때(onedir)도 파서가 실행 파일 안 바이트코드가 아니라 `.py` 파일로 실리도록 이 패키지에 훅을 넣었다
+  (`semojum_braille/__pyinstaller/`, 진입점 `pyinstaller40`). 리눅스 실빌드와 윈도우 CI 빌드(`tools/check_pyinstaller_swap.py`)로
+  확인했고, 앱 설치본 확인은 앱 판 올림 때 한다. onefile 로 묶으면 파일이 실행 때마다 임시 폴더에 풀려 이 성질이 깨진다.
 - 휠에는 `COPYING.LESSER` 가 라이선스 파일로 함께 실린다(`pyproject.toml` `license-files`).
-- 소스 제공: 이 저장소의 태그마다 두 경로의 완전한 소스가 있다. 이와 별도로, 요청하면 배포일부터 3년 동안 해당 부분의
-  소스를 실비 이하로 보내 드린다(LGPL-2.1 제6조 (c)).
+- 소스 제공: 이 저장소의 태그마다 두 경로를 포함한 엔진 전체의 완전한 소스가 있다. 이와 별도로, 요청하면 배포일부터
+  3년 동안, 그 판을 받은 누구에게나 그 판 엔진 전체(두 경로 포함)의 완전한 소스를 실비 이내로 보내 드린다
+  (LGPL-2.1 제6조 (c)). 요청은 누리닷 홈페이지(https://nuridot.com) 문의 창구로 한다.
 - `java/` · `ts/` 포팅에는 파서를 옮기지 않는다. 옮기면 그 파일에도 같은 표기를 단다.
 
 ## 데이터 파일의 출처

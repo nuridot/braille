@@ -9,9 +9,10 @@
 #   Copyright (C) 2016 Mike Gray, American Printing House for the Blind
 #   Copyright (C) 2016 Davy Kager, Dedicon
 #
-# Modification notice (LGPL-2.1 section 2(b)): translated from C to Python by the Semojum team in
-# November 2026. Only forward translation of a single word for the English UEB tables is kept; see
-# the module docstring for the scope that was not translated.
+# Modification notice (LGPL-2.1 section 2(b)): translated from C to Python by the Semojum team,
+# 2026-11-27 to 2026-11-30. Only forward translation of a single word for the English UEB tables is
+# kept; see the module docstring for the scope that was not translated.
+# 2026-12-03: `include` opens only files inside the table folder and stops on a circular include.
 #
 # This file is free software: you can redistribute it and/or modify it under the terms of the GNU
 # Lesser General Public License as published by the Free Software Foundation, either version 2.1 of
@@ -234,6 +235,7 @@ class Table:
         self.seq_patterns = []
         self.uses_sequences = False
         self._order = 0
+        self._loading = []        # include 사슬(순환 막기)
         self._load(name)
         self._finalize()
 
@@ -255,12 +257,23 @@ class Table:
         return c
 
     def _load(self, name):
-        with open(os.path.join(TABLE_DIR, name), encoding='utf-8') as f:
-            text = f.read().replace('\r', '').replace('\\\n', '')
-        for line in text.split('\n'):
-            toks = line.split()
-            if toks and toks[0][0] not in '#<':
-                self._line(line, toks)
+        # 표 폴더 밖(절대 경로 · ../)은 열지 않고, 순환 include 는 멈춘다(upstream 도 표 검색 경로 안에서만 찾는다).
+        root = os.path.realpath(TABLE_DIR)
+        path = os.path.realpath(os.path.join(root, name))
+        if os.path.commonpath([path, root]) != root:
+            raise ValueError(f'table outside the table folder: {name}')
+        if path in self._loading:
+            raise ValueError(f'circular include: {name}')
+        self._loading.append(path)
+        try:
+            with open(path, encoding='utf-8') as f:
+                text = f.read().replace('\r', '').replace('\\\n', '')
+            for line in text.split('\n'):
+                toks = line.split()
+                if toks and toks[0][0] not in '#<':
+                    self._line(line, toks)
+        finally:
+            self._loading.pop()
 
     def _line(self, line, toks):
         nofor = noback = emp_b = emp_a = False

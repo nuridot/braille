@@ -1,6 +1,6 @@
 """B-23(P-21 (라), 대표 결정 2026-11-27) — 영어 낱말 약자를 liblouis en-ueb-g2 표로 낸다.
 
-표는 `app/ai/braille/liblouis/tables/` 에 고치지 않은 사본으로 두고 `louis_tables` 가 읽는다(LGPL-2.1+). 기대값은
+표는 `louis_tables.py` 옆 `liblouis/tables/` 에 고치지 않은 사본으로 두고 `louis_tables` 가 읽는다(LGPL-2.1+). 기대값은
 「통일영어점자 규정」 규정서(`통일영어점자 규정_UEB2013.txt`) 행의 ASCII 점자를 `braille_ascii` 로 바꾼 것이다.
 """
 import hashlib
@@ -114,3 +114,14 @@ def test_표_파서가_없는_판도_우리_규칙으로(monkeypatch):
         assert E._LOUIS_BROKEN
     finally:
         E._louis_word.cache_clear()
+
+
+def test_include_는_표_폴더_밖과_순환을_열지_않는다(tmp_path, monkeypatch):
+    """braille#149 검토 낮음 1: 표 안 `include` 이름이 `../` · 절대 경로면 표 폴더 밖 파일을 열고, 순환이면 끝없이 돌았다."""
+    (tmp_path / "a.ctb").write_text("include b.ctb\n", encoding="utf-8")
+    (tmp_path / "b.ctb").write_text("include a.ctb\n", encoding="utf-8")
+    (tmp_path / "out.ctb").write_text("include ../x.ctb\n", encoding="utf-8")
+    monkeypatch.setattr(louis_tables, "TABLE_DIR", str(tmp_path))
+    for name, msg in (("a.ctb", "circular"), ("out.ctb", "outside"), (str(_DIR / "tables" / "spaces.uti"), "outside")):
+        with pytest.raises(ValueError, match=msg):
+            louis_tables.Table(name)
