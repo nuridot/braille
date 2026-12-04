@@ -269,7 +269,7 @@ def _normalize_roman_numerals(text: str) -> str:
 _FORMULA_RE      = re.compile(r"<!수식>(.*?)<!/수식>", re.DOTALL)
 # 수학 제11항(재추출 3234~3236행): 두 칸 대상인 수학적 표기에서 "분모와 분자가 수로 이루어진
 #   단순 분수와 소수를 제외"한다. 단순 수(정수 · 소수 · 음수 · 수/수 분수)는 자리를 가리지 않고 두 칸 대상이
-#   아니라 묵자 빈칸대로 한 칸 · 조사는 붙인다 — 제64항 예(2585~2586행) `① ㄱ, ㄴ  ② ㄱ, ㄷ` = `#1`=a"`=3``#2…`
+#   아니라 묵자 빈칸대로 한 칸 · 조사는 붙인다 — 제64항 예(2586~2587행) `① ㄱ, ㄴ  ② ㄱ, ㄷ` = `#1`=a"`=3``#2…`
 #   (#1083 선택지 뒤) · 글 속 `값은 $3$이다`(#1095 현장 지적 3). gold 94권 붙임 3,167 : 두 칸 11(원장 C-156).
 _CIRCLED_BR_RE = re.compile(r"⠼[⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴]")    # 동그라미 숫자 ①~⑩ 점형(내려 쓴 수)
 _SIMPLE_NUM_MATH_RE = re.compile(r"\s*-?\s*(?:\\[dt]?frac\s*\{?\s*\d+\s*\}?\s*\{?\s*\d+\s*\}?|\d+(?:\.\d+)?)\s*")
@@ -3113,7 +3113,7 @@ def _translate_with_braillify(text: str, *, force_roman: bool = False,
                     result_parts.append("⠀")
             elif kind == "p" or prev_kind == "p":
                 # 단순 수 앞뒤: 묵자 빈칸 그대로(한 칸), 제11항. 단 다음 선택지 번호 앞은 두 칸 —
-                #   제64항 예(2585~2586행) `① ㄱ, ㄴ  ② ㄱ, ㄷ` 의 선택지 사이(묵자가 한 칸이어도).
+                #   제64항 예(2586~2587행) `① ㄱ, ㄴ  ② ㄱ, ㄷ` 의 선택지 사이(묵자가 한 칸이어도).
                 if prev_kind == "p" and _CIRCLED_BR_RE.match(braille):
                     result_parts.append("⠀⠀")
                 elif pending_ws or lead_ws:
@@ -3817,9 +3817,10 @@ def _decode_hancom_math(text: str) -> str:
             text = text.replace(_src, _dst)
     unknown = _HANCOM_UNKNOWN_RE.findall(text)
     if unknown:
-        # 정체를 모르는 자리는 **그대로 두고** 어디였는지만 남긴다 — 추정 치환은 안 한다.
-        logger.warning("한컴 글꼴 미해독 문자 %s: %.60s",
-                       "".join(sorted(set(unknown))), text)
+        # 정체를 모르는 자리는 **그대로 두고** 무슨 글자였는지만 남긴다 — 추정 치환은 안 한다.
+        # 글은 안 찍는다(로그에 원문 조각 금지, 파일처리방침 D2 · #1939). 길이만 남긴다.
+        logger.warning("한컴 글꼴 미해독 문자 %s (글 %d자)",
+                       "".join(sorted(set(unknown))), len(text))
     return text
 
 
@@ -3873,8 +3874,8 @@ def normalize_print_draft(text: str, where: str = "") -> str:
     text = _CTRL_RE.sub("", text)                      # 제어문자는 볼 것이 없다
     left = sorted(set(_PUA_LEFT_RE.findall(text)) | set(_MOJIBAKE_RE.findall(text)))
     if left:
-        logger.warning("초안 묵자에 점자로 못 가는 글자 %s 남음%s: %.60s",
-                       "".join(left), f" ({where})" if where else "", text)
+        logger.warning("초안 묵자에 점자로 못 가는 글자 %s 남음%s (글 %d자)",   # 글은 안 찍는다(#1939)
+                       "".join(left), f" ({where})" if where else "", len(text))
     return text
 
 
@@ -4609,7 +4610,12 @@ _MATH_CIRCLED_ONLY_RE = re.compile(r"[\^_]?\s*\{?\s*([①-⑳❶-❿㉠-㉭㉮-�
 # 줄머리 선지 번호(①-⑳) 뒤 공백 1 보장. 정답 도서는 원문에 공백이 없어도 넣는다
 # (사회문화 p101 '①2000년' → #1 #bjjj — listitem_diff.md 실측, ①선지 실패 56건의 주범).
 # 문중 참조("㉠과")는 붙어야 하므로 줄머리만 잡는다.
-_CHOICE_HEAD_RE = re.compile(r"(?m)^([①-⑳])\s*")
+# #1949 — 번호 바로 뒤(빈칸 건너)가 쌍점 · 쉼표면 칸을 넣지 않는다. 「한국 점자 규정」 제51항(재추출 2346행)
+#   「쌍점의 앞은 붙여 쓰고」 · 제49항(2114~2115행) 문장 부호는 「한글 맞춤법」 [부록]대로(쉼표는 앞말에 붙임).
+#   종전엔 줄머리 `①: …` → `⠼⠂⠀⠐⠂`, `⑦, ⑪에서` → `⠼⠦⠀⠐⠀…` 로 부호 앞에 칸이 생겼다(줄 가운데는 붙음).
+#   gold 실측(test 홀드아웃 뺌): 구판 dev · val 1,131파일 원문자 바로 뒤 쉼표 · 쌍점 붙음 10 : 띄움 0,
+#   2027 dev · val 11권 줄머리 붙음 7 : 띄움 0.
+_CHOICE_HEAD_RE = re.compile(r"(?m)^([①-⑳])\s*(?![\s:：,，])")
 # 줄머리 괄호 번호 머리(`(1)` · `(i)` · `(가)` · `⑴`) 뒤 띄움도 한 칸이다(#1338, 원장 C-169). 묵자 탭 · 여러 칸은 항목 구분
 #   두 칸(`_MULTI_SPACE_RE`)이 아니라 머리 뒤 띄움이다 — 「점자 도서 제작 지침」 [예 2-32](재추출 1449행) `(가) 제1조` =
 #   `8'$,0`.n#a.u`. 머리 뒤가 바로 글이면(`(가)는 …`, 줄머리 주어) 그대로 둔다.

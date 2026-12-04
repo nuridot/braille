@@ -19,7 +19,7 @@ def test_plain_overline_on_each_letter_and_mean_bar():
 
 
 def test_explanation_question_head_gets_lead_blank():
-    assert L._q_blanks(["⠀⠀⠼⠚⠋⠀⠨⠝"], "  06 제4차 십자군 전쟁의 전개 이해") == (frozenset(), True)
+    assert L._q_blanks(["⠀⠀⠼⠚⠋⠀⠨⠝"], "  06 제2차 가상 동맹의 결성 이해") == (frozenset(), True)
     # 글 속 숫자로 여는 문장 · 여러 줄 요소는 머리가 아니다
     assert L._q_blanks(["⠀⠀⠼⠃⠚"], "  20 세기 초에 많은 변화가 일어났다.") == (frozenset(), False)
     assert L._q_blanks(["⠀⠀⠼⠃⠚", "⠀⠀⠁"], "  20 세기 초\n이어지는 글") == (frozenset(), False)

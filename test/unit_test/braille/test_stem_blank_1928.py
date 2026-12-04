@@ -39,7 +39,9 @@ def test_한_자리_해설_문항_머리_앞에_빈_줄():
     assert _blanks_before_last([("text", "앞 해설의 끝 문장이다.", 0), ("text", "3 고대 문명의 이해", 0)]) == 1
 
 
-@pytest.mark.parametrize("prev", [("title", "[2026학년도 모의평가]", 4), ("text", "[12345-0678]", 0)])   # 4단계 제목은 아래 빈 줄 없음(도서 지침 869행)
+@pytest.mark.parametrize("prev", [("title", "[2026학년도 모의평가]", 4), ("text", "[12345-0678]", 0),
+                                  ("text", "12345-0678", 0),            # 괄호 없는 문항 코드 줄(그 앞에 이미 문항 빈 줄)
+                                  ("title", "해설 3쪽", 4)])     # 제목 바로 뒤 문항 머리(4단계 제목은 아래 빈 줄 없음, 도서 지침 869행)
 def test_출처_제목_문항_코드_줄_뒤_발문은_붙인다(prev):
     assert _blanks_before_last([("text", "앞 글이다.", 0), prev, ("text", "2 다음 중 옳은 것은?", 0)]) == 0
 
@@ -103,3 +105,17 @@ def test_빈자리_동그라미는_글머리가_아니다():
 def test_한자리_숫자_문장은_해설_머리가_아니다():
     assert _blanks_before_last([("text", "앞 글이다.", 0), ("text", "3 대 1로 우리 반이 이겼다", 0)]) == 0
 
+
+
+def test_상자_안_양끝_줄표_출처_줄은_3칸이다():
+    """`- 지은이의 편지 -` 꼴 출처 줄은 상자 안에서도 항목 머리처럼 3칸(gold 019 본책). 〈보기〉 목록 줄(`- …`, 끝 줄표 없음)은 밖."""
+    rows = _rows("<!상자><!/상자>\n(가) 첫째 글이 여기에 온다.\n- 지은이의 편지 -\n(나) 둘째 글이 여기에 온다.\n<!상자끝><!/상자끝>")
+    body = [r for r in rows if not r.startswith("⠿")]
+    assert body[1].startswith("⠀⠀⠤⠀") and body[2].startswith("⠀⠀")
+
+
+def test_출처_줄표는_가로줄_줄표도_받고_쪽_번호_꼴은_뺀다():
+    """#1936 검토 3: 「―」(U+2015) 양 끝 출처 줄을 못 잡고, `- 15 -` 쪽 번호 꼴을 출처 줄로 잡았다."""
+    from semojum_braille.encoder.layout_braille import _SOURCE_DASH_RE as R
+    assert R.match("― 지은이의 편지 ―") and R.match("- 지은이의 편지 -")
+    assert not R.match("- 15 -") and not R.match("– 3 –")
