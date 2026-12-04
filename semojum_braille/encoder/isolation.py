@@ -43,11 +43,11 @@ def safe_translate(
             continue
         lost = _w2c_lost_source(opt, out)
         if lost is not None:
-            logger.warning(
-                "요소 점역 소실(무예외) id=%s: 원문 %r → 점자 0셀",
-                getattr(opt, "element_id", "?"), lost[:30],
+            logger.warning(   # 원문은 안 찍는다(#1939). 글은 job 폴더에서 요소 id 로 찾는다
+                "요소 점역 소실(무예외) id=%s: 원문 %d자 → 점자 0셀",
+                getattr(opt, "element_id", "?"), len(lost),
             )
-            out = _placeholder(opt, f"점역 불가 문자 {lost[:12]}")
+            out = _placeholder(opt, f"점역 불가 문자 {len(lost)}자")
         out.rule_trail = dedupe_trail(out.rule_trail)
         results.append(out)
     return results
@@ -166,7 +166,7 @@ def is_blocked_braille(lines: Iterable[str]) -> bool:
 
 
 def _placeholder(opt: LLMOutput, reason: str = "점역 오류") -> BrailleOutput:
-    """실패 요소 → 점역자 주 '점역 못 함'(위 절). 사유는 로그로 남긴다(원문 조각은 점자로 못 적는 글자일 수 있다).
+    """실패 요소 → 점역자 주 '점역 못 함'(위 절). 사유는 로그로 남긴다(원문 조각은 싣지 않는다, #1939).
 
     불변 규칙 1(빈 결과 금지)과 2(rule_trail 필수)는 그대로다. quality_checker 는 `is_blocked_braille` 로 C2 · R1 을 올린다.
     """
