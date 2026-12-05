@@ -318,3 +318,5 @@ test/unit_test/braille/test_louis_tables_b23.py
 test/unit_test/braille/test_stem_blank_1928.py
 # AI #1950 (3.4.56, 줄 머리 원문자 뒤 쌍점 · 쉼표 붙임, 제51항 · 제49항)
 test/unit_test/braille/test_circled_head_punct_1949.py
+# AI #1968 (3.4.57, 줄 머리 원문자 바로 뒤 조사 붙임, 제44항 · [다만] 는 · 도 · 만 은 띄움) · #1970 (지어낸 예)
+test/unit_test/braille/test_circled_head_particle_1967.py
