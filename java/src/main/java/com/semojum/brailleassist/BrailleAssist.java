@@ -353,6 +353,17 @@ public final class BrailleAssist {
         return java.util.Collections.emptySet();
     }
 
+    /** 빈 괄호 · 네모 빈칸 안 빈칸에서는 접지 않는다. 홀로 못 끝나는 셀(⠠⠄ · ⠸⠌ · 수표 ⠼ …) 바로 뒤에서는 강제로 자르지 않는다(#154).
+     *  근거와 판정은 python assist._ATOMIC_RE · _PREFIX_CELLS · _safe_cut. */
+    private static final java.util.regex.Pattern ATOMIC_RE =
+            java.util.regex.Pattern.compile("⠸⠦⠀⠴⠇|⠦⠄⠀+⠠⠴|⠦⠆⠀+⠰⠴|⠦⠂⠀+⠐⠴");
+    private static final String PREFIX_CELLS = "⠈⠐⠠⠰⠸⠼";
+
+    private static int safeCut(String line, int cut) {
+        while (1 < cut && cut < line.length() && PREFIX_CELLS.indexOf(line.charAt(cut - 1)) >= 0) cut--;
+        return cut;
+    }
+
     private static java.util.List<String> wordWrap(String line, int cols) {
         java.util.List<String> out = new java.util.ArrayList<>();
         if (line.isEmpty()) {
@@ -360,13 +371,16 @@ public final class BrailleAssist {
             return out;
         }
         while (line.length() > cols) {
-            java.util.Set<Integer> gaps = pairGaps(line);
+            java.util.Set<Integer> gaps = new java.util.HashSet<>(pairGaps(line));
+            java.util.regex.Matcher m = ATOMIC_RE.matcher(line);
+            while (m.find()) for (int k = m.start() + 1; k < m.end() - 1; k++) gaps.add(k);
             int cut = -1;
             for (int k = cols; k >= 0; k--)
                 if (line.charAt(k) == SPACE && !gaps.contains(k)) { cut = k; break; }
             if (cut <= 0 || trimCells(line.substring(0, cut)).isEmpty()) {
-                out.add(line.substring(0, cols));
-                line = line.substring(cols);
+                cut = safeCut(line, cols);
+                out.add(line.substring(0, cut));
+                line = line.substring(cut);
             } else {
                 out.add(trimEndCells(line.substring(0, cut)));
                 line = trimStartCells(line.substring(cut));

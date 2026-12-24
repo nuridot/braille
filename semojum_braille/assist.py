@@ -14,6 +14,7 @@ ts · java 는 `.github/workflows/assist.yml` 이 같은 파일로 맞춘다. �
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_right
 from dataclasses import dataclass
 
@@ -376,6 +377,24 @@ def _formula_cut(line: str, start: int, cols: int, spans) -> tuple[int, bool]:
     return cut, True
 
 
+# 가운데에 빈칸을 품은 한 덩이 기호. 어절 접기가 그 빈칸에서 자르면 여는 쪽이 줄 끝, 닫는 쪽이 줄 머리에 홀로 남는다.
+#   네모 빈칸 ⠸⠦⠀⠴⠇: 「점자 자료 제작 지침」 2.4.6(1) 표(재추출 1012~1013행) · 「점자 도서 제작 지침」 예 2-9(999행, 줄 끝에 통째로).
+#   빈 괄호(소 · 대 · 중괄호 안에 빈칸만): 도서 지침 2장 2절 3. 1)(1)(973~974행) · 자료 지침 같은 표(1008~1009행),
+#   예 2-15(1031~1032행)는 여는 괄호를 줄 끝에 남길 자리가 있는데도 `( )이/가` 를 통째로 다음 줄로 넘겼다.
+#   AI `layout_braille._ATOMIC_RE`(AI#1987)와 같은 식이다.
+_ATOMIC_RE = re.compile("⠸⠦⠀⠴⠇|⠦⠄⠀+⠠⠴|⠦⠆⠀+⠰⠴|⠦⠂⠀+⠐⠴")
+# 홀로 끝나지 않는 셀. 뒤 셀과 한 부호를 이룬다(첫소리 ㄱ ⠈ · ㄹ ⠐ · ㅅ ⠠ · ㅊ ⠰, 앞 셀 ⠸, 수표 ⠼. 점역자 주 표 ⠠⠄ ·
+#   빗금 ⠸⠌ 도 여기 걸린다). 어절이 폭을 넘어 강제로 자를 때 그 셀 앞까지 물러선다. AI `layout_braille._PREFIX_CELLS`(AI#1987)와 같다.
+_PREFIX_CELLS = frozenset("⠈⠐⠠⠰⠸⠼")
+
+
+def _safe_cut(line: str, cut: int) -> int:
+    """강제로 자를 자리 `cut` 바로 앞이 홀로 못 끝나는 셀이면 그 앞까지 물러선다. 첫 칸 아래로는 안 간다(조각이 비지 않게)."""
+    while 1 < cut < len(line) and line[cut - 1] in _PREFIX_CELLS:
+        cut -= 1
+    return cut
+
+
 def _wrap(line: str, cols: int, spans=()) -> list[str]:
     """`cols`를 넘으면 **빈칸(어절) 자리에서** 자른다. 어절 하나가 폭보다 길면 그때만 강제 분리.
 
@@ -388,17 +407,23 @@ def _wrap(line: str, cols: int, spans=()) -> list[str]:
     음절 경계의 부분집합이라 **음절을 쪼갤 일이 없고**, 정답 도서 실측도 어절이다
     (원장 C-83: 31칸 이상 줄이 gold dev 23.8%·val 24.9%). 지침 §2.1.1(2)의 예외절이
     "시험 문제지"를 집는데 우리 입력이 그것이다.
+
+    빈 괄호 · 네모 빈칸 안 빈칸에서는 자르지 않는다(`_ATOMIC_RE`). 강제로 자를 때는 두 칸 부호(점역자 주 표 ⠠⠄ ·
+    빗금 ⠸⠌ · 수표 ⠼ …)를 가르지 않는다(`_safe_cut`, #154). 앱은 점자를 고친 블록을 끊을 자리 없이 이 함수로 다시 접는다.
     """
     if not line:
         return [""]
     out: list[str] = []
     base = 0                                 # 지금 `line` 머리가 원래 줄에서 몇째 칸인가(`spans` 좌표)
     while len(line) > cols:
-        gaps = _pair_gaps(line)
+        gaps = _pair_gaps(line) | {k for m in _ATOMIC_RE.finditer(line) for k in range(m.start() + 1, m.end() - 1)}
         cut = next((k for k in range(cols, -1, -1) if line[k] == SPACE and k not in gaps), -1)
         if cut <= 0 or not line[:cut].strip(SPACE):
-            # 어절 하나가 폭을 넘는다 — 그 자리에서만 강제 분리. 수식 안이면 줄 끝에 연결표(`_formula_cut`).
+            # 어절 하나가 폭을 넘는다 — 그 자리에서만 강제 분리. 수식 안이면 줄 끝에 연결표(`_formula_cut`),
+            #   아니면 두 칸 부호를 안 가른다(`_safe_cut`).
             cut, cont = _formula_cut(line, 0, cols, [(a - base, z - base) for a, z in spans])
+            if not cont:
+                cut = _safe_cut(line, cut)
             out.append(line[:cut] + (_FORMULA_CONT if cont else ""))
             line, base = line[cut:], base + cut
         else:

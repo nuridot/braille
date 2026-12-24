@@ -234,6 +234,16 @@ function pairGaps(line: string): Set<number> {
   return new Set();
 }
 
+// 빈 괄호 · 네모 빈칸 안 빈칸에서는 접지 않는다. 홀로 못 끝나는 셀(⠠⠄ · ⠸⠌ · 수표 ⠼ …) 바로 뒤에서는 강제로 자르지 않는다(#154).
+// 근거와 판정은 python assist._ATOMIC_RE · _PREFIX_CELLS · _safe_cut.
+const ATOMIC_RE = /⠸⠦⠀⠴⠇|⠦⠄⠀+⠠⠴|⠦⠆⠀+⠰⠴|⠦⠂⠀+⠐⠴/g;
+const PREFIX_CELLS = '⠈⠐⠠⠰⠸⠼';
+
+function safeCut(line: string, cut: number): number {
+  while (1 < cut && cut < line.length && PREFIX_CELLS.includes(line[cut - 1])) cut--;
+  return cut;
+}
+
 function wordWrap(line: string, cols: number): string[] {
   if (!line) return [''];
   const out: string[] = [];
@@ -241,11 +251,13 @@ function wordWrap(line: string, cols: number): string[] {
   const trimStart = (s: string) => s.replace(/^⠀+/, '');
   while (line.length > cols) {
     const gaps = pairGaps(line);
+    for (const m of line.matchAll(ATOMIC_RE)) for (let k = m.index! + 1; k < m.index! + m[0].length - 1; k++) gaps.add(k);
     let cut = -1;
     for (let k = cols; k >= 0; k--) if (line[k] === SPACE && !gaps.has(k)) { cut = k; break; }
     if (cut <= 0 || trimEnd(trimStart(line.slice(0, cut))) === '') {
-      out.push(line.slice(0, cols));
-      line = line.slice(cols);
+      cut = safeCut(line, cols);
+      out.push(line.slice(0, cut));
+      line = line.slice(cut);
     } else {
       out.push(trimEnd(line.slice(0, cut)));
       line = trimStart(line.slice(cut));
