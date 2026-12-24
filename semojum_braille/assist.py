@@ -383,14 +383,38 @@ def _formula_cut(line: str, start: int, cols: int, spans) -> tuple[int, bool]:
 #   예 2-15(1031~1032행)는 여는 괄호를 줄 끝에 남길 자리가 있는데도 `( )이/가` 를 통째로 다음 줄로 넘겼다.
 #   AI `layout_braille._ATOMIC_RE`(AI#1987)와 같은 식이다.
 _ATOMIC_RE = re.compile("⠸⠦⠀⠴⠇|⠦⠄⠀+⠠⠴|⠦⠆⠀+⠰⠴|⠦⠂⠀+⠐⠴")
-# 홀로 끝나지 않는 셀. 뒤 셀과 한 부호를 이룬다(첫소리 ㄱ ⠈ · ㄹ ⠐ · ㅅ ⠠ · ㅊ ⠰, 앞 셀 ⠸, 수표 ⠼. 점역자 주 표 ⠠⠄ ·
-#   빗금 ⠸⠌ 도 여기 걸린다). 어절이 폭을 넘어 강제로 자를 때 그 셀 앞까지 물러선다. AI `layout_braille._PREFIX_CELLS`(AI#1987)와 같다.
+# 앞 셀일 수 있는 셀(어림). 뒤 셀과 한 부호를 이룬다(첫소리 ㄱ ⠈ 148행 · ㄹ ⠐ 151행 · ㅅ ⠠ 154행 · ㅊ ⠰ 157행,
+#   앞 셀 ⠸, 수표 ⠼ 제40항 1912행. 점역자 주 표 ⠠⠄ · 빗금 ⠸⠌ 도 여기 걸린다). 어절이 폭을 넘어 강제로 자를 때
+#   그 셀 앞까지 물러선다. AI `layout_braille._PREFIX_CELLS`(AI#1987)와 같다.
+#   ⚠ 두 셀은 홀로도 끝난다. ⠐ 은 **쉼표**(제49항 재추출 2119 · 2123 · 2127행), ⠠ 는 **줄임표 ⠠⠠⠠ 의 끝 셀**
+#   (2131 · 2135 · 2139행)이자 **연결표**(긴 수 제42항 1946~1948행 · 식 「수학 점자」 제66항 4287~4288행)다.
+#   그래서 ⠐ 은 뒤 셀이 모음이거나(제6항 375~384행 · 제7항 426~436행 첫 셀) ⠐ 으로 시작하는 두 칸 부호의 둘째 셀
+#   (가운뎃점 ⠐⠆ 2132행 · 쌍점 ⠐⠂ 2133행)일 때만, ⠠ 는 셋 미만으로 이어질 때만 물러선다(#154 검토 M-1).
+#   집합 밖 두 칸 부호(닫는 작은따옴표 ⠴⠄ · 여는 괄호 ⠦⠄ · 줄표 ⠤⠤ 등)는 여전히 갈린다.
 _PREFIX_CELLS = frozenset("⠈⠐⠠⠰⠸⠼")
+_VOWEL_CELLS = frozenset("⠣⠜⠎⠱⠥⠬⠍⠩⠪⠕⠗⠝⠌⠧⠽⠏⠺")
+_COMMA_NEXT = _VOWEL_CELLS | frozenset("⠆⠂")      # ⠐ 뒤에 와야 물러서는 셀
+_ELLIPSIS_RUN = 3                                   # 줄임표 ⠠⠠⠠
+_MIDDOT_CELLS = "⠐⠆"                               # 가운뎃점. 제50항(2325~2326행) 줄 첫머리에 올 수 없다
+_MAX_BACKOFF = 2                                    # 두 칸 부호 · 된소리 ㄲ ⠠⠈ 까지만. 더 가면 한 칸짜리 줄이 줄줄이 생긴다
+
+
+def _splits_mark(line: str, cut: int) -> bool:
+    """`cut` 앞에서 자르면 두 칸 부호가 갈리는가(= 그 앞까지 물러서야 하는가)."""
+    prev = line[cut - 1]
+    if prev == "⠐":
+        return line[cut] in _COMMA_NEXT
+    if prev == "⠠":
+        return len(line[:cut]) - len(line[:cut].rstrip("⠠")) < _ELLIPSIS_RUN
+    return prev in _PREFIX_CELLS
 
 
 def _safe_cut(line: str, cut: int) -> int:
-    """강제로 자를 자리 `cut` 바로 앞이 홀로 못 끝나는 셀이면 그 앞까지 물러선다. 첫 칸 아래로는 안 간다(조각이 비지 않게)."""
-    while 1 < cut < len(line) and line[cut - 1] in _PREFIX_CELLS:
+    """강제로 자를 자리 `cut` 바로 앞이 두 칸 부호의 앞 셀이면 그 앞까지 물러선다.
+    가운뎃점이 다음 줄 머리에 서게 되면 한 셀 더 물러선다(제50항 2325~2326행).
+    첫 칸 아래 · `_MAX_BACKOFF` 보다 멀리는 안 간다(조각이 비거나 한 칸짜리 줄이 되지 않게)."""
+    stop = max(1, cut - _MAX_BACKOFF)
+    while stop < cut < len(line) and (_splits_mark(line, cut) or line[cut:cut + 2] == _MIDDOT_CELLS):
         cut -= 1
     return cut
 
@@ -408,8 +432,9 @@ def _wrap(line: str, cols: int, spans=()) -> list[str]:
     (원장 C-83: 31칸 이상 줄이 gold dev 23.8%·val 24.9%). 지침 §2.1.1(2)의 예외절이
     "시험 문제지"를 집는데 우리 입력이 그것이다.
 
-    빈 괄호 · 네모 빈칸 안 빈칸에서는 자르지 않는다(`_ATOMIC_RE`). 강제로 자를 때는 두 칸 부호(점역자 주 표 ⠠⠄ ·
-    빗금 ⠸⠌ · 수표 ⠼ …)를 가르지 않는다(`_safe_cut`, #154). 앱은 점자를 고친 블록을 끊을 자리 없이 이 함수로 다시 접는다.
+    빈 괄호 · 네모 빈칸 안 빈칸에서는 자르지 않는다(`_ATOMIC_RE`). 강제로 자를 때는 **앞 셀이 `_PREFIX_CELLS` 에 있는**
+    두 칸 부호(점역자 주 표 ⠠⠄ · 빗금 ⠸⠌ · 수표 ⠼ …)를 가르지 않는다(`_safe_cut`, #154). 집합 밖 부호(닫는 작은따옴표
+    ⠴⠄ · 여는 괄호 ⠦⠄ · 줄표 ⠤⠤ 등)는 갈린다. 앱은 점자를 고친 블록을 끊을 자리 없이 이 함수로 다시 접는다.
     """
     if not line:
         return [""]
