@@ -367,13 +367,14 @@ public final class BrailleAssist {
 
     private static boolean splitsMark(String line, int cut) {
         char prev = line.charAt(cut - 1);
+        if (PREFIX_CELLS.indexOf(prev) < 0) return false;
         if (prev == '⠐') return COMMA_NEXT.indexOf(line.charAt(cut)) >= 0;
         if (prev == '⠠') {
             int run = 0;
             while (run < cut && line.charAt(cut - 1 - run) == '⠠') run++;
             return run < ELLIPSIS_RUN;
         }
-        return PREFIX_CELLS.indexOf(prev) >= 0;
+        return true;
     }
 
     private static int safeCut(String line, int cut) {

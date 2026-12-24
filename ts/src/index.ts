@@ -247,13 +247,14 @@ const MAX_BACKOFF = 2;
 
 function splitsMark(line: string, cut: number): boolean {
   const prev = line[cut - 1];
+  if (!PREFIX_CELLS.includes(prev)) return false;
   if (prev === '⠐') return COMMA_NEXT.includes(line[cut]);
   if (prev === '⠠') {
     let run = 0;
     while (run < cut && line[cut - 1 - run] === '⠠') run++;
     return run < ELLIPSIS_RUN;
   }
-  return PREFIX_CELLS.includes(prev);
+  return true;
 }
 
 function safeCut(line: string, cut: number): number {

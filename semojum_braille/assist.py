@@ -402,11 +402,13 @@ _MAX_BACKOFF = 2                                    # 두 칸 부호 · 된소�
 def _splits_mark(line: str, cut: int) -> bool:
     """`cut` 앞에서 자르면 두 칸 부호가 갈리는가(= 그 앞까지 물러서야 하는가)."""
     prev = line[cut - 1]
+    if prev not in _PREFIX_CELLS:
+        return False
     if prev == "⠐":
         return line[cut] in _COMMA_NEXT
     if prev == "⠠":
         return len(line[:cut]) - len(line[:cut].rstrip("⠠")) < _ELLIPSIS_RUN
-    return prev in _PREFIX_CELLS
+    return True
 
 
 def _safe_cut(line: str, cut: int) -> int:
