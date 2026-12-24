@@ -234,6 +234,36 @@ function pairGaps(line: string): Set<number> {
   return new Set();
 }
 
+// 빈 괄호 · 네모 빈칸 안 빈칸에서는 접지 않는다. 두 칸 부호의 앞 셀(⠠⠄ · ⠸⠌ · 수표 ⠼ …) 바로 뒤에서는 강제로 자르지 않는다(#154).
+// ⠐ 은 쉼표, ⠠ 는 줄임표 ⠠⠠⠠ 의 끝 셀이라 홀로도 끝난다 — 그 두 셀만 조건이 다르다.
+// 근거와 판정은 python assist._ATOMIC_RE · _PREFIX_CELLS · _splits_mark · _safe_cut.
+const ATOMIC_RE = /⠸⠦⠀⠴⠇|⠦⠄⠀+⠠⠴|⠦⠆⠀+⠰⠴|⠦⠂⠀+⠐⠴/g;
+const PREFIX_CELLS = '⠈⠐⠠⠰⠸⠼';
+const VOWEL_CELLS = '⠣⠜⠎⠱⠥⠬⠍⠩⠪⠕⠗⠝⠌⠧⠽⠏⠺';
+const COMMA_NEXT = VOWEL_CELLS + '⠆⠂';
+const ELLIPSIS_RUN = 3;
+const MIDDOT_CELLS = '⠐⠆';
+const MAX_BACKOFF = 2;
+
+function splitsMark(line: string, cut: number): boolean {
+  const prev = line[cut - 1];
+  if (!PREFIX_CELLS.includes(prev)) return false;
+  if (prev === '⠐') return COMMA_NEXT.includes(line[cut]);
+  if (prev === '⠠') {
+    let run = 0;
+    while (run < cut && line[cut - 1 - run] === '⠠') run++;
+    return run < ELLIPSIS_RUN;
+  }
+  return true;
+}
+
+function safeCut(line: string, cut: number): number {
+  const stop = Math.max(1, cut - MAX_BACKOFF);
+  while (stop < cut && cut < line.length
+         && (splitsMark(line, cut) || line.slice(cut, cut + 2) === MIDDOT_CELLS)) cut--;
+  return cut;
+}
+
 function wordWrap(line: string, cols: number): string[] {
   if (!line) return [''];
   const out: string[] = [];
@@ -241,11 +271,13 @@ function wordWrap(line: string, cols: number): string[] {
   const trimStart = (s: string) => s.replace(/^⠀+/, '');
   while (line.length > cols) {
     const gaps = pairGaps(line);
+    for (const m of line.matchAll(ATOMIC_RE)) for (let k = m.index! + 1; k < m.index! + m[0].length - 1; k++) gaps.add(k);
     let cut = -1;
     for (let k = cols; k >= 0; k--) if (line[k] === SPACE && !gaps.has(k)) { cut = k; break; }
     if (cut <= 0 || trimEnd(trimStart(line.slice(0, cut))) === '') {
-      out.push(line.slice(0, cols));
-      line = line.slice(cols);
+      cut = safeCut(line, cols);
+      out.push(line.slice(0, cut));
+      line = line.slice(cut);
     } else {
       out.push(trimEnd(line.slice(0, cut)));
       line = trimStart(line.slice(cut));
