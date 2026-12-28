@@ -65,7 +65,7 @@ def test_영어_줄_옆의_한글_줄은_문맥에_끌려오지_않는다():
 @pytest.mark.parametrize("cells, expected", [
     ("⠚⠻⠕⠀⠴⠠⠭⠤⠠⠽⠲⠕⠑⠡", "형이 X-Y이면"),        # 하이픈 뒤 ⠠⠽ 는 ally 가 아니다
     ("⠚⠻⠕⠀⠴⠠⠗⠗⠠⠽⠽⠲⠕⠝", "형이 RrYy이에"),      # 로마자표 런의 낱말 중간 대문자는 진짜다(유전 기호)
-    ("⠴⠇⠁⠞⠑⠀⠼⠁⠊⠙⠚⠎⠂⠀⠞⠕⠲", "late 1940s, to"),  # 낱말 앞 ⠴ 는 by 가 아니라 로마자표(R-77)
+    ("⠴⠕⠝⠇⠽⠀⠼⠁⠊⠋⠚⠎⠂⠀⠞⠕⠲", "only 1960s, to"),  # 낱말 앞 ⠴ 는 by 가 아니라 로마자표(R-77)
 ])
 def test_로마자표로_연_런은_종전대로다(cells, expected):
     assert decode(cells).strip() == expected

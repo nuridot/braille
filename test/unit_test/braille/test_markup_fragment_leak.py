@@ -45,7 +45,7 @@ def test_unpaired_asterisk_is_masking_and_must_survive():
 
 
 def test_inline_html_tag_is_stripped():
-    out = translate_plain("향기로운 MJB<sup>*</sup>의 미각")
+    out = translate_plain("새로 나온 KLP<sup>*</sup>의 향")
     assert "sup" not in _letters(out)
 
 
