@@ -37,9 +37,9 @@ def test_대문자표는_약자_앞에서도_산다(cells, expected):
 
 
 def test_로마자표_없는_영문_줄을_영어로_읽는다():
-    """`late 1940s, a neighbor used to` — 숫자·쉼표가 있어 왕복이 못 맞던 줄."""
-    cells = "⠇⠁⠞⠑⠀⠼⠁⠊⠙⠚⠎⠂⠀⠁⠀⠝⠑⠊⠣⠃⠕⠗⠀⠥⠎⠫⠀⠞⠕"
-    assert decode(cells) == "late 1940s, a neighbor used to"
+    """`only 1960s, a visitor used to`(지어낸 줄) — 숫자·쉼표가 있어 왕복이 못 맞던 꼴."""
+    cells = "⠕⠝⠇⠽⠀⠼⠁⠊⠋⠚⠎⠂⠀⠁⠀⠧⠊⠎⠊⠞⠕⠗⠀⠥⠎⠫⠀⠞⠕"
+    assert decode(cells) == "only 1960s, a visitor used to"
 
 
 def test_기능어가_되풀이만_되면_영어로_안_본다():

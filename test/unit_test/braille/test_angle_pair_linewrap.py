@@ -11,11 +11,11 @@
 
 class TestAnglePairLineWrap:
     def test_줄을_넘는_짝이_화살괄호로_읽힌다(self):
-        """〈학습 활동을 수행한⏎결과〉 — 종전 출력 `결광,`(문학 p0118 실물)."""
+        """〈바람이⏎자리〉 — 지어낸 줄. 닫는 표를 앞 음절이 먹으면 `자링,` 이 된다."""
         from semojum_braille.decoder.back import decode
-        got = decode("⠐⠶⠚⠁⠠⠪⠃⠀\n⠚⠧⠂⠊⠿⠶⠂")
+        got = decode("⠐⠶⠘⠐⠣⠢⠕⠀\n⠨⠐⠕⠶⠂")
         assert got.startswith("〈") and got.endswith("〉"), got
-        assert "활동" in got and "," not in got, got
+        assert "자리" in got and "," not in got, got
 
     def test_한_줄_짝은_그대로(self):
         from semojum_braille.decoder.back import decode

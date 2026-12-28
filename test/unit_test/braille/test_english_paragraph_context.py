@@ -72,10 +72,10 @@ def test_로마자표로_연_런은_종전대로다(cells, expected):
 
 
 def test_쪽_나눔_form_feed_는_줄_경계다():
-    brf = "! PA9T+S T ADORN$ ! WALLS\f! PA9T+S T ADORN$ ! WALLS"
+    brf = "! PO/}S T COV}$ ! DOORS\f! PO/}S T COV}$ ! DOORS"
     cells = ascii_to_unicode(brf, backtick="cell")
     assert "\f" in cells and "[?" not in cells
-    assert decode(cells).split("\n") == ["the paintings that adorned the walls"] * 2
+    assert decode(cells).split("\n") == ["the posters that covered the doors"] * 2
 
 
 # ── #894 · 쪽 단위 씨앗 ────────────────────────────────────────────────────
@@ -84,12 +84,12 @@ def test_쪽_나눔_form_feed_는_줄_경계다():
 # 전권 실측: 씨앗은 있는데 안 닿은 줄 1,199개 중 **바로 옆인데 안 닿은 것은 0개**다.
 # 제29항 [다만](재추출 1507행)이 단위를 문단으로 두므로 같은 쪽에 씨앗이 둘 이상이면
 # 그 쪽 본문 줄 전부를 문맥 후보로 본다.
-# BRF 줄은 정답 도서 실물이다(수능특강 영어 body p0016).
+# BRF 줄은 지어낸 영어 문장이다(제29항 [다만] 꼴, 로마자표 없음).
 
 # 씨앗 — 혼자서도 엄격 관문을 통과하는 줄 둘. 하나로는 안 연다(아래 시험).
 _SEED = [
-    "s9ce`%e`_h`la/`visit$`!`>ea`\":",      # since she had last visited the area where
-    "awkw>dly`look$`>.d`at`h}",             # awkwardly looked around at her
+    "s9ce`!`riv}`_h`nev}`froz5`2f`t`w9t}",    # since the river had never frozen before that winter
+    "sl{ly`walk+`>.d`!`quiet`h>b|r`at`dawn",  # slowly walking around the quiet harbour at dawn
 ]
 _CHOICE = [
     "#1`3fus$`;|o`pl1s$",                   # ① confused → pleased
