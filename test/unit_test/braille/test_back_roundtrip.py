@@ -139,7 +139,7 @@ class TestKnownLimits:
     def test_대문자_약어는_단독이어도_읽힌다(self) -> None:
         assert _rt("ATP") == "ATP"
 
-    @pytest.mark.parametrize("text", ["such tactics", "the main reason", "the rough Atlantic Ocean"])
+    @pytest.mark.parametrize("text", ["such lanterns", "the captain in the garden", "the cold Pacific Ocean"])
     def test_로마자표_없는_영어줄을_읽는다(self, text: str) -> None:
         """제29항 [다만] — 문단 전체가 로마자면 로마자표를 생략할 수 있다.
 
@@ -199,10 +199,10 @@ class TestKnownLimits:
         """제35항 드러냄표는 글자체 표시라 묵자에 대응 문자가 없다.
 
         여는 표가 앞 쪽에 있거나 줄임표가 바로 앞이면 짝이 안 잡혀 `-'` 로 샜다.
-        묵자 대조(수능특강 문학 p0151): `다행이로다.”` — ⠤⠄ 자리에 글자가 없다.
+        묵자 대조(홀드아웃 한 쪽): ⠤⠄ 자리에 글자가 없다. 아래는 지어낸 줄이다.
         실측 48회·45쪽.
         """
-        assert decode("⠊⠚⠗⠶⠕⠐⠥⠊⠲⠤⠄⠴") == "다행이로다.”"
+        assert decode("⠘⠒⠫⠛⠀⠕⠂⠕⠊⠲⠤⠄⠴") == "반가운 일이다.”"
         assert decode("⠠⠤⠈⠥⠨⠕⠤⠄") == "고지"      # 짝이 맞으면 종전대로
     def test_원본_페이지_변경선을_읽는다(self) -> None:
         """「점자 자료 제작 지침」 2.4.5 — 1칸부터 붙임표를 채우고 원본 쪽 번호를 오른쪽에 적는다.
@@ -301,7 +301,8 @@ class TestKnownLimits:
 
     def test_줄임표는_그대로_둔다(self) -> None:
         """⠠⠠⠠ 뒤에 한글이 오면 줄임표다 — 전권 실측 7,383회 중 6,416회가 이쪽이다."""
-        assert decode("⠠⠠⠠⠉⠉⠵⠀⠫⠂⠑⠗⠈⠕").startswith("……")
+        # 줄임표 제53항(2382행) + 대한민국의(제56항 예문 2476행) ⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺
+        assert decode("⠠⠠⠠⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺").startswith("……")
 
     def test_줄표에서_닫히는_구간을_읽는다(self) -> None:
         """제33항 — `, : ; ―` 는 로마자 종료표 **없이** 구간을 닫는다.
@@ -490,15 +491,16 @@ class TestPermutationCombination:
 
     @pytest.mark.parametrize("raw,want", [
         ("⠴⠠⠉⠷⠋⠑⠑⠲", "Coffee"),          # ⠷ 는 UEB 약자 `of` — 짝 맞는 ⠾ 를 요구한다
-        pytest.param("⠠⠓⠷⠍⠁⠝⠝⠲", "Hofmann.", marks=pytest.mark.xfail(strict=True, reason=(
+        # `of` = ⠷ · `er` = ⠻ (통일영어점자 규정 4515행 · 4681행). 지은 이름이다
+        pytest.param("⠠⠓⠷⠻⠲", "Hofer.", marks=pytest.mark.xfail(strict=True, reason=(
             "제28항(재추출 1329행) 로마자는 통일영어점자 — ⠷ 는 약자 of 인데 로마자표 없는 줄이라 "
-            "한글로 읽혀 지금은 `H온욱에에.` 다(#1089)"))),
+            "한글로 읽혀 지금은 `H온영.` 다(#1089)"))),
     ])
     def test_짝이_없으면_안_본다(self, raw: str, want: str) -> None:
         assert self._d(raw) == want
 
     def test_짝_없는_괄호는_순열로_안_편다(self) -> None:
-        assert "_" not in self._d("⠠⠓⠷⠍⠁⠝⠝⠲")   # 순열이면 `_7H_2` 꼴이 된다
+        assert "_" not in self._d("⠠⠓⠷⠻⠲")   # 순열이면 첨자 `_` 가 생긴다
 
 
 class TestMeanBar:
@@ -672,7 +674,7 @@ class TestRomanTilde:
     @pytest.mark.parametrize("raw,want", [
         # 물결표에서 안 끊기게 하면 `Ⅱ~Ⅳ` 가 한 런이 된다 — 로마 숫자 되돌림을
         # **조각마다** 해야 한다. 안 그러면 `II~IV` 로 나간다(전권 70회·35쪽 되물림).
-        ("⠴⠠⠊⠈⠔⠠⠠⠊⠊⠊⠲", "Ⅰ~Ⅲ"),
+        ("⠴⠠⠊⠈⠔⠠⠠⠊⠧⠲", "Ⅰ~Ⅳ"),
         ("⠴⠠⠠⠊⠊⠈⠔⠠⠠⠊⠧⠲⠉⠵", "Ⅱ~Ⅳ는"),
         ("⠴⠠⠊⠈⠔⠠⠠⠧⠊⠲⠝", "Ⅰ~Ⅵ에"),
     ])

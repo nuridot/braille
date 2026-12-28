@@ -19,8 +19,8 @@ def _b(brf: str) -> str:
 @pytest.mark.parametrize("latex,brf", [
     (r"\boxed {\text {(가)}}", "_88'$,00l"),                     # 제73항 [붙임](2946~2947 · 2952행) 네모 친 (가)
     (r"\boxed {\frac {1}{2}}", "_8#b/#a0l"),                     # 해설 50쪽 — 분수를 통째로 묶는다
-    (r"\left(\boxed {m + 2}\right) a _ {m + 1}", "8_8m5#b0l0a;(m5#a)"),   # 해설 51쪽 — 괄호 안 네모
-    (r"\left(\frac {1}{m + 1}\right) + \boxed {\text {(가)}} \\ = 1", "8(m5#a)/#a05_88'$,00l33#a"),  # 본문 94쪽 + · = 붙임
+    (r"\left(\boxed {m + 3}\right) a _ {m + 2}", "8_8m5#c0l0a;(m5#b)"),   # gold 한 쪽, 수를 바꾼 줄 — 괄호 안 네모
+    (r"\left(\frac {1}{m + 2}\right) + \boxed {\text {(나)}} \\ = 1", "8(m5#b)/#a05_88'c,00l33#a"),  # 같은 꼴, + · = 붙임
 ])
 def test_네모_친_답은_네모로_묶는다(latex, brf):
     assert convert_latex(latex) == _b(brf)
@@ -89,7 +89,7 @@ def test_기울인_대문자_그리스(latex, brf):
 @pytest.mark.parametrize("latex,brf", [
     (r"2 \sqrt {6}", "#b>#f"),                          # 원장 M-14 · 제12항 1호 [다만](3317~3318행) — gold 해설 16쪽
     (r"\frac {2 \sqrt {6}}{5}", "#e/(#b>#f)"),          # gold 해설 16쪽 `#e/(#b>#f)`
-    (r"\sin^ {2} θ + \cos^ {2} θ = 1", "6s^#b.?56c^#b.?33#a"),   # 지수 뒤 그리스 글자 — gold 60 : 0
+    (r"\sin^ {2} β + \cos^ {2} β = 1", "6s^#b.b56c^#b.b33#a"),   # 지수 뒤 그리스 글자 — gold 60 : 0
 ])
 def test_수_뒤_칸(latex, brf):
     assert convert_latex(latex) == _b(brf)

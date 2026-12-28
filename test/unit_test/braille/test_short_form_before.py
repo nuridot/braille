@@ -13,5 +13,5 @@ def test_정방향_before():
 
 
 def test_역점역_before():
-    """gold EBS-E26-008 ans p0004 `vote on the next book one week before` — 종전 `… week bef`."""
-    assert decode("⠧⠕⠞⠑⠀⠕⠝⠀⠮⠀⠝⠑⠭⠞⠀⠃⠕⠕⠅⠀⠐⠕⠀⠺⠑⠑⠅⠀⠆⠋").endswith("week before")
+    """gold 한 쪽과 같은 꼴(지어낸 줄) — 종전 `… week bef`."""
+    assert decode("⠧⠕⠞⠑⠀⠕⠝⠀⠮⠀⠝⠑⠭⠞⠀⠏⠇⠁⠝⠀⠐⠕⠀⠺⠑⠑⠅⠀⠆⠋").endswith("week before")

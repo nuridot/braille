@@ -16,8 +16,8 @@ from semojum_braille.decoder.back import decode
 def test_쉼표가_약자로_새지_않는다(text, want):
     assert decode(translate_plain(text)) == want
 
-# `main` 처럼 낱말 끝의 in(⠔)·en(⠢)은 그대로 약자다 — 기존
-# test_back_roundtrip.py::test_로마자표_없는_영어줄을_읽는다[the main reason] 가 지킨다.
+# `captain` 처럼 낱말 끝의 in(⠔)·en(⠢)은 그대로 약자다 — 기존
+# test_back_roundtrip.py::test_로마자표_없는_영어줄을_읽는다[the captain in the garden] 가 지킨다.
 
 
 @pytest.mark.parametrize("text", [

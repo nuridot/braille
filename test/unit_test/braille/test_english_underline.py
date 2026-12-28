@@ -51,9 +51,9 @@ def test_영어_줄_밑줄(text, cells):
     # HS-REF-007 ans p0016 (두 줄 이음) — 표지 앞 쉼표는 통일영어점자 ⠂ 그대로(세그를 끊으면 한글 ⠐ 가 된다)
     ("car, <!강조>wondering who had the nerve to make the legendary artist wait<!/강조>.",
      "⠉⠜⠂⠀⠸⠶⠺⠕⠝⠙⠻⠬⠀⠱⠕⠀⠸⠓⠀⠮⠀⠝⠻⠧⠑⠀⠞⠕⠀⠍⠁⠅⠑⠀⠮⠀⠇⠑⠛⠢⠙⠜⠽⠀⠜⠞⠊⠌⠀⠺⠁⠊⠞⠸⠄⠲"),
-    # EBS-E26-008 ans p0069 (두 줄 이음) — 표지 앞 쌍점은 ⠒ 그대로
-    ("Debora: <!강조>How should I get ready for the design competition?<!/강조>",
-     "⠠⠙⠑⠃⠕⠗⠁⠒⠀⠸⠶⠠⠓⠪⠀⠩⠙⠀⠠⠊⠀⠛⠑⠞⠀⠗⠂⠙⠽⠀⠿⠀⠮⠀⠙⠑⠎⠊⠛⠝⠀⠉⠕⠍⠏⠑⠞⠊⠰⠝⠦⠸⠄"),
+    # gold 한 쪽과 같은 꼴(지어낸 줄, 두 줄 이음) — 표지 앞 쌍점은 ⠒ 그대로
+    ("Helena: <!강조>How can I prepare for the writing contest?<!/강조>",
+     "⠠⠓⠑⠇⠢⠁⠒⠀⠸⠶⠠⠓⠪⠀⠉⠀⠠⠊⠀⠏⠗⠑⠏⠜⠑⠀⠿⠀⠮⠀⠺⠗⠊⠞⠬⠀⠒⠞⠑⠌⠦⠸⠄"),
 ])
 def test_표지_밖_부호는_그대로(text, cells):
     assert _br(text) == cells

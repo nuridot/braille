@@ -13,8 +13,8 @@ def _br(text: str) -> str:
 
 
 @pytest.mark.parametrize("text,cells", [
-    # EBS-E26-008 ans p0002 줄 103 — 줄 끝 쉼표
-    ("risk of an accident. For your safety,", "⠗⠊⠎⠅⠀⠷⠀⠁⠝⠀⠁⠒⠊⠙⠢⠞⠲⠀⠠⠿⠀⠽⠗⠀⠎⠁⠋⠑⠞⠽⠂"),
+    # gold 한 쪽과 같은 꼴(지어낸 줄) — 줄 끝 쉼표
+    ("risk of a delay. For your comfort,", "⠗⠊⠎⠅⠀⠷⠀⠁⠀⠙⠑⠇⠁⠽⠲⠀⠠⠿⠀⠽⠗⠀⠉⠕⠍⠿⠞⠂"),
     # EBS-E26-008 ans p0055 줄 70 — 숫자 뒤 쉼표
     ("A256, but I can't find my bag.", "⠠⠁⠼⠃⠑⠋⠂⠀⠃⠀⠠⠊⠀⠉⠄⠞⠀⠋⠔⠙⠀⠍⠽⠀⠃⠁⠛⠲"),
     # EBS-E26-008 ans p0153 줄 44 — 따옴표 앞 쉼표

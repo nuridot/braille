@@ -842,4 +842,4 @@ $ BRAILLE_STYLE=regulation python -c "from semojum_braille.encoder.kor_math_rule
 - BMP 밖 글자가 섞인 입력의 오프셋([sidecar.md](sidecar.md) 의 문자와 인코딩).
 
 **알려진 결함** (2026-09-29, AI 8dc7e7b 기준으로 다시 확인)
-- 원문이 낱말 가운데에서 줄을 바꾸고 앞 줄이 32칸 가까이 찼으면, `flatten_elements` 가 두 줄을 이으며 낱말 가운데에 빈칸을 넣는다. 교재 원문 `…초점을 맞춘 개념으\n로, 소리, 음성…` 이 `개념으 로,`(`⠈⠗⠉⠱⠢⠪⠀⠐⠥⠐`)가 된다. 사이드카의 `cells` 도 같다.
+- 원문이 낱말 가운데에서 줄을 바꾸고 앞 줄이 32칸 가까이 찼으면, `flatten_elements` 가 두 줄을 이으며 낱말 가운데에 빈칸을 넣는다. 교재 원문에서 줄 끝에 걸린 낱말이 두 동강 난 채로 나간다. 사이드카의 `cells` 도 같다.

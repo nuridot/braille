@@ -37,7 +37,7 @@ def test_line_head_is_bullet_not_hidden(korean: str, reg_brf: str) -> None:
 
 
 @pytest.mark.parametrize("korean,head", [
-    ("○ 기산에 늙은 사람", "⠸⠴"),
+    ("○ 들길을 걷는 아이", "⠸⠴"),
     ("□ standardise 표준화하다", "⠸⠶"),
     ("△ 주의할 점", "⠸⠬"),
 ])

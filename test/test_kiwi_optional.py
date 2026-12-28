@@ -12,7 +12,7 @@ import pytest
 
 from semojum_braille.decoder import back, decode, wordlist
 
-YOUR = "⠀⠀⠰⠠⠍⠒⠀⠠⠞⠄⠎⠀⠝⠕⠗⠍⠁⠇⠲⠀⠠⠽⠗⠀⠃⠕⠙⠽"          # 영어 Your 를 kiwi 가 한국어 `쇠애` 로 본다
+YOUR = "⠀⠀⠰⠠⠍⠒⠀⠠⠞⠄⠎⠀⠋⠔⠑⠲⠀⠠⠽⠗⠀⠏⠇⠁⠝"          # 지은 줄. 영어 Your 를 kiwi 가 한국어 `쇠애` 로 본다
 SSEOYA = "⠴⠞⠕⠲⠀⠘⠍⠨⠻⠇⠐⠮⠀⠠⠠⠎⠜⠀⠚⠑⠪⠐⠥⠀⠦⠴⠡⠕⠕⠎⠑⠴"   # 한국어 `써야` 는 목록도 안다
 SCHUMANN = "⠀⠀⠼⠉⠲⠀⠴⠍⠥⠎⠊⠉⠀⠸⠌⠀⠠⠩⠑⠒"     # 지은 줄. `슈만` 은 목록이 모른다(⠠ 가 대문자표와 ㅅ 둘 다라 판정이 불린다)
 
@@ -40,14 +40,14 @@ def test_kiwi_없으면_목록으로_가른다(no_kiwi: None) -> None:
 
 
 def test_kiwi_없을_때_실물_줄(no_kiwi: None) -> None:
-    assert decode(YOUR, english=True) == "  M= 섨어 에이애욱사. Your b이푀"
+    assert decode(YOUR, english=True) == "  M= 섨어 칻마. Your 워삭에"
     assert decode(SSEOYA, english=True) == "to 부정사를 써야 하므로 \"choose”"
     assert decode(SCHUMANN, english=True) == "  3. music / She:"
 
 
 def test_kiwi_있을_때_실물_줄() -> None:
     pytest.importorskip("kiwipiepy")
-    assert decode(YOUR, english=True) == "  M= 섨어 에이애욱사. 쇠애 b이푀"
+    assert decode(YOUR, english=True) == "  M= 섨어 칻마. 쇠애 워삭에"
     assert decode(SSEOYA, english=True) == "to 부정사를 써야 하므로 \"choose”"
     assert decode(SCHUMANN, english=True) == "  3. music / 슈만"
 

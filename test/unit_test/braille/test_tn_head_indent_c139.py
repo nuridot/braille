@@ -9,13 +9,13 @@ from uuid import uuid4
 from semojum_braille.encoder.layout_braille import LayoutBraille
 from semojum_braille.schemas import BrailleOutput
 
-TITLE = "⠼⠁⠊⠠⠝⠈⠕⠀⠚⠍⠘⠒⠺⠀⠇⠶⠚⠧⠶"
-NOTE = "⠠⠄⠈⠪⠐⠕⠢⠀⠠⠗⠶⠐⠜⠁⠠⠄"
+TITLE = "⠼⠁⠓⠠⠝⠈⠕⠀⠨⠾⠘⠒⠺⠀⠑⠥⠠⠪⠃"
+NOTE = "⠠⠄⠈⠪⠐⠕⠢⠀⠨⠯⠕⠢⠠⠄"
 
 
 def test_캡션_둘째_줄의_주표는_3칸에서():
     bo = BrailleOutput(element_id=uuid4(), braille_lines=[TITLE, NOTE],
-                       corrected_text="19세기 후반의 상황\n<!주>그림 생략<!/주>")
+                       corrected_text="18세기 전반의 모습\n<!주>그림 줄임<!/주>")
     _, indents = LayoutBraille()._indent_lines(bo, "caption", 0)
     assert indents == [2, 2]
 
@@ -29,7 +29,7 @@ def test_주표로_여는_줄이_아니면_그대로():
 def test_쪽_조판도_같은_칸():
     """화면(통 문자열 `_indent_lines`)과 다운로드(쪽 조판 `_format_element`)가 같은 칸이어야 한다."""
     bo = BrailleOutput(element_id=uuid4(), braille_lines=[TITLE, NOTE],
-                       corrected_text="19세기 후반의 상황\n<!주>그림 생략<!/주>")
+                       corrected_text="18세기 전반의 모습\n<!주>그림 줄임<!/주>")
     out, _ = LayoutBraille()._format_element(bo, "caption", 0)
     assert out[1] == "⠀⠀" + NOTE
 

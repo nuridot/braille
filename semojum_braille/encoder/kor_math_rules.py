@@ -347,7 +347,7 @@ _LOG_HEAD = r"\\log(?:_\{[^{}]*\}|_[A-Za-z0-9])?"
 _LOG_ATOM = rf"(?:\\sqrt\{{[^{{}}]*\}}|[A-Za-z{_TRIG_GREEK}])"
 # 분수 진수는 칸 중괄호를 세 겹까지 받고(`\frac{1}{2^{\frac{3}{4}}}` · `\frac{a_{5}}{a_{3}}`), 뒤에 붙은 곱 글자(`\frac{1}{2}a`)까지
 #   묶는다. 수 × 괄호(`2(x-2)`)도 곱이다. 한 겹만 받던 때는 첨자 · 지수 든 분수 진수를 안 묶었다(#1445, 2027 수학Ⅰ gold
-#   `_,2(#b~(#d/#c)/#a)` · `_;p(#b/#a"a)` · `_,3(a;#c/a;#e)` · `_,2(#b8x9#b0)`). 글자 × 괄호는 함수값(`f(x)`)과 못 갈라 안 받는다.
+#   분모 지수가 분수인 진수 · 첨자 분수 진수 · 수 × 괄호 네 꼴). 글자 × 괄호는 함수값(`f(x)`)과 못 갈라 안 받는다.
 _LOG_BR = r"\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}"
 _LOG_FRAC = rf"\\frac{_LOG_BR}{_LOG_BR}"
 _LOG_ARG_RE = re.compile(
@@ -1312,7 +1312,7 @@ def _genotype(m: re.Match) -> str:
 
 def is_genotype(core: str) -> bool:
     """수식 조각 하나가 통째로 유전자형인가. 글 괄호 안에서는 두 칸 없이 붙여 쓴다(원장 R-104 (나)).
-    빗금으로 이은 연관 유전자(`XᴬXᵃ/Bd/bD`)도 든다. gold 생명과학 001 `,,x^,ax^a_/,bd_/b,d`."""
+    빗금으로 이은 연관 유전자(`XᴬXᵃ/Bd/bD`)도 든다. gold 한 쪽에 빗금으로 이은 꼴이 있다."""
     parts = [p.strip() for p in unicode_scripts_to_latex(core).split("/")]
     return any(_GENO_RE.fullmatch(p) for p in parts) and all(_GENO_RE.fullmatch(p) or _GENE_WORD_RE.fullmatch(p) for p in parts)
 
@@ -3297,7 +3297,7 @@ def _needs_wrap(expr: str, *, radicand: bool = False, product: bool = True) -> b
     #   규정 제7항 3호(재추출 3149행) · 제6항 2호(3110행) · 지수 [붙임](3540행) · 아래첨자 [붙임](3573행).
     #   절댓값 무리는 인수 하나다. 이미 점형이 된 선분 · 벡터 · 호(`\overline{AE}` → ⠈⠉⠠⠠⠁⠑)도 인수 하나로 센다(#1445) —
     #   안 세던 때는 `2 \overline{AE}` · `2 × DE × BE` 가 수 하나로 잡혀 분수 칸에서 안 묶였다(2027 수학Ⅰ gold `(#b@c,,ae)/#c`
-    #   · `(#b*@c,,de*@c,,be)/`, 선분 곱 칸 묶음 13 : 반례 0). 점형 덩어리를 통째로 세면 지수 속 로그 머리 ⠸⠠⠆ 까지
+    #   · 선분 둘의 곱도 마찬가지, 선분 곱 칸 묶음 13 : 반례 0). 점형 덩어리를 통째로 세면 지수 속 로그 머리 ⠸⠠⠆ 까지
     #   인수가 되어 `2^{\log_{2} x}` 를 묶는다(gold 안 묶음, 해설 5쪽) — 선분 꼴만 센다.
     flat = _SEG_ATOM_RE.sub("\x00", re.sub(r"\|[^|]*\|", "\x00", _fold_atoms(_strip_scripts(expr))))
     factors = [f for f in re.findall(r"\x00|\\[a-zA-Z]+|\d+(?:[.,]\d+)*|[A-Za-zα-ωΑ-Ω]", flat)
