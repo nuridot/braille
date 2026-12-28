@@ -32,8 +32,8 @@ def test_빈_구분자_뒤에도_끊을_자리가_음절_경계에_있다(monkey
     """#30. 원문 줄 끝 빈칸으로 구분자가 빈 문자열이 되는 자리(꽉 찬 줄 잇기를 켰을 때). 종전에는 뒤 줄 자리가
     한 칸씩 밀려 '부'(⠘|⠍) · '상'(⠇|⠶) 을 갈랐다. 뒤 줄을 따로 점역한 자리와 같아야 한다."""
     monkeypatch.setenv("RESPONSE_FOLD_JOIN", "1")
-    second = "보부상의 활동이 활발해졌다."
-    r = sidecar.translate("조선 후기에는 상품 화폐 경제가 발달하면서 장시가 크게 늘어났다 \n" + second)
+    second = "장터의 소리가 멀리 퍼졌다."
+    r = sidecar.translate("옛 마을에는 작은 가게 여럿이 늘어서 있었다 \n" + second)
     alone = sidecar.translate(second)                       # 문단 들여쓰기 2칸
     k = r["cells"].index(alone["cells"][2:])
     assert [b - k for b in r["breaks"] if b > k] == [b - 2 for b in alone["breaks"] if b > 2]

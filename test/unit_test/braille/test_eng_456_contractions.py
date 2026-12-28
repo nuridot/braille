@@ -36,4 +36,4 @@ def test_한글_음절_것은_영어로_안_뒤집힌다():
     from semojum_braille.decoder.back import _ENG_456
 
     assert "⠸⠎" not in _ENG_456
-    assert "것은" in decode("⠘⠾⠠⠕⠁⠚⠉⠵⠀⠸⠎⠵⠀⠠⠗⠶⠠⠕⠁⠈⠧")
+    assert "것은" in decode("⠨⠐⠣⠉⠵⠀⠸⠎⠵⠀⠠⠗⠶⠫⠁⠈⠧")

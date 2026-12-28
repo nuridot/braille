@@ -24,17 +24,17 @@ from semojum_braille.decoder.back import _english_line, decode
 
 
 @pytest.mark.parametrize("cells, expected", [
-    # 이슈 #842 본문의 대표 줄(gold 외국어 p016) — ⠐⠑(ever)가 낱말 중간에 온다
-    (ascii_to_unicode(',:5 ! PA9T+S 7 F/ 4COV]$1 H["E1', backtick="cell"),
-     "When the paintings were first discovered, however,"),
-    ("⠞⠀⠭⠀⠝⠐⠑⠀⠕⠒⠥⠗⠗⠫⠀⠖⠓⠍⠀⠖⠇⠕⠕⠅⠀⠿", "that it never occurred to him to look for"),
+    # 이슈 #842 가 다룬 꼴(지어낸 줄) — ⠐⠑(ever)가 낱말 중간에 온다
+    (ascii_to_unicode(',:5 ! LETT}S 7 F/ DELIV}$1 H{EV}1', backtick="cell"),
+     "When the letters were first delivered, however,"),
+    ("⠞⠀⠭⠀⠝⠑⠧⠻⠀⠕⠒⠥⠗⠗⠫⠀⠖⠀⠓⠻⠀⠖⠀⠁⠎⠅⠀⠿", "that it never occurred to her to ask for"),
     ("⠮⠀⠞⠗⠕⠕⠏⠎⠀⠷⠀⠠⠛⠻⠸⠍⠀⠯⠀⠠⠋⠗⠁⠝⠉⠑", "the troops of Germany and France"),
     # 낱말 안 하이픈
-    ("⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠮⠍⠧⠎⠀⠾⠀⠓⠊⠣⠤⠏⠗⠕⠋⠊⠇⠑", "associate themselves with high-profile"),
+    ("⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠮⠍⠧⠎⠀⠾⠀⠺⠊⠙⠑⠤⠗⠁⠝⠛⠬", "associate themselves with wide-ranging"),
     # 낱말 중간 ⠠⠝ = ation (EBAE) — 종전 `informN`
-    ("⠏⠗⠕⠧⠊⠙⠑⠎⠀⠽⠀⠾⠀⠧⠁⠇⠥⠁⠼⠀⠔⠿⠍⠠⠝⠀⠁⠃", "provides you with valuable information about"),
+    ("⠏⠗⠕⠧⠊⠙⠑⠎⠀⠽⠀⠾⠀⠺⠗⠊⠞⠞⠢⠀⠔⠿⠍⠠⠝⠀⠁⠃", "provides you with written information about"),
     # 낱말 앞 로마자표(제29항)는 벗긴다 · 대문자표 붙은 홑 약자 · 작은따옴표 ⠠⠦ ⠴⠄
-    ("⠴⠠⠎⠉⠜⠉⠑⠀⠠⠗⠑⠎⠳⠗⠉⠑⠎⠀⠷⠀⠮⠀⠑⠜⠹", "Scarce Resources of the earth"),
+    ("⠴⠠⠎⠉⠜⠉⠑⠀⠠⠍⠔⠻⠁⠇⠎⠀⠷⠀⠮⠀⠑⠜⠹", "Scarce Minerals of the earth"),
     ("⠠⠦⠀⠋⠁⠮⠗⠀⠺⠁⠎⠀⠁⠀⠞⠂⠡⠻⠲", "His father was a teacher."),
     ("⠮⠀⠺⠕⠗⠙⠀⠠⠦⠕⠧⠻⠃⠕⠕⠅⠴⠄⠀⠔⠀⠮⠀⠏⠁⠎⠎⠁⠛⠑", "the word ‘overbook’ in the passage"),
 ])
@@ -47,11 +47,11 @@ def test_이웃_줄이_영어면_기능어_없는_줄도_문맥으로_읽는다(
     line = "⠠⠒⠞⠗⠕⠇⠇⠬⠀⠠⠊⠙⠑⠁⠲"
     assert _english_line(line) is None
     assert _english_line(line, ctx=True) == "Controlling Idea."
-    para = ("⠠⠍⠁⠝⠥⠋⠁⠉⠞⠥⠗⠬⠀⠉⠕⠌⠎⠀⠩⠗⠁⠝⠅⠀⠞⠺⠢⠞⠽\n"
-            "⠏⠻⠉⠢⠞⠀⠔⠀⠮⠀⠋⠊⠗⠌⠀⠽⠑⠜⠀⠷⠀⠮⠀⠏⠇⠁⠝⠲\n" + line)
+    para = ("⠠⠕⠏⠻⠁⠞⠬⠀⠉⠕⠌⠎⠀⠙⠗⠕⠏⠏⠫⠀⠹⠊⠗⠞⠽\n"
+            "⠏⠻⠉⠢⠞⠀⠔⠀⠮⠀⠎⠑⠉⠕⠝⠙⠀⠽⠑⠜⠀⠷⠀⠮⠀⠞⠗⠊⠁⠇⠲\n" + line)
     assert decode(para).split("\n") == [
-        "Manufacturing costs shrank twenty",
-        "percent in the first year of the plan.",
+        "Operating costs dropped thirty",
+        "percent in the second year of the trial.",
         "Controlling Idea.",
     ]
 

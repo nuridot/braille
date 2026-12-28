@@ -287,7 +287,7 @@ _MATH_NEIGHBOR_RE = re.compile(r"[A-Za-z0-9=+\-−<>≤≥×÷·/^_()\[\]{}|'′
 # 평문 결합 윗줄(U+0305)이 붙은 대문자 이름(`AB̅=CD̅=2` · `A̅B̅`) · 홑 소문자(`x̅`)는 선분 · 가로바 수식이다(#1810).
 #   로마자로 가면 `⠴⠰⠠⠠⠁⠃⠲⠈⠉` 처럼 로마자표가 붙고 윗줄표가 뒤에 섰다. `\overline{…}` 로 바꿔 수식 길에 보내면
 #   수학 제35항 선분(⠈⠉ 를 앞에, 재추출 3728~3730행) · 제23항 가로바(⠭⠈⠉, 3630~3632행)를 `convert_latex` 가 가르고,
-#   수식이라 제12항 1(3254행)대로 로마자표 없이 앞뒤 두 칸이다. gold 009 해설 9쪽 `⠀⠀⠈⠉⠠⠠⠁⠃⠒⠒⠈⠉⠠⠠⠉⠙⠒⠒⠼⠃⠀`.
+#   수식이라 제12항 1(3254행)대로 로마자표 없이 앞뒤 두 칸이다. gold 한 쪽도 ⠈⠉ 를 이름 앞에 둔다.
 #   추출은 지면의 한 줄 윗줄을 이름의 마지막 글자에만 붙이기도 한다(`AB̅`) — 윗줄이 하나라도 있는 대문자 이름 전체를 잡는다.
 _OVERLINE_NAME_RE = re.compile(r"(?<![A-Za-z])(?:[A-Z][′']?\u0305?){1,4}(?![A-Za-z\u0305])")
 _OVERLINE_LOWER_RE = re.compile(r"(?<![A-Za-z])([a-z])\u0305(?![A-Za-z])")
@@ -2691,7 +2691,7 @@ _INLINE_SUB_HYPHEN_RE = re.compile(r"^-(?:[A-Za-z]+_\{?\d+\}?)+[A-Za-z]*-$")
 
 def _genotype_group(core: str) -> str | None:
     """홑 소문자 대립유전자가 낀 유전자형 묶음(`(Iᴬ, Iᴮ, i)`)은 글 괄호에 붙여 쓴다(원장 R-104 (나)). inline_math 는 유전자형만 든
-    묶음만 괄호를 떼어 주므로 이 꼴은 통째로 온다. gold 생명과학 001 `(Iᴬ, Iᴮ, i)` = `8',i^,a" ,i^,b" i,0`."""
+    묶음만 괄호를 떼어 주므로 이 꼴은 통째로 온다. gold 한 쪽도 글 괄호에 붙여 적는다."""
     m = re.fullmatch(r"\((.*)\)", core.strip())
     toks = [t.strip() for t in m.group(1).split(",")] if m else []
     if not any(is_genotype(t) for t in toks) or not all(is_genotype(t) or re.fullmatch("[a-z]", t) for t in toks):
@@ -3129,7 +3129,7 @@ def _translate_with_braillify(text: str, *, force_roman: bool = False,
             elif ((kind == "g" and prev_idx in open_tail and not pending_ws)
                   or (prev_kind == "g" and idx in close_head and not lead_ws)):
                 # 글 괄호 안 유전자형은 괄호에 붙인다(원장 R-104 (나)). 제54항(재추출 2406행) "여는 괄호 뒤, 닫는 괄호 앞은
-                #   붙여 쓴다" · gold 생명과학 001 `(XᵃXᵃ, XᵃY)` = ⠦⠄⠠⠠⠭⠘⠁⠭⠘⠁⠐⠀⠠⠠⠭⠘⠁⠽⠠⠴ · 글 괄호 + 두 칸 0.
+                #   붙여 쓴다" · gold 한 쪽: 글 괄호 + 두 칸 0.
                 pass
             elif prev_kind in ("f", "g") and idx in leader_head:
                 # 식 뒤 줄임표 + 번호(`$a+b=2$ …… ㉠`)는 한 칸 — 「한국 점자 규정」 수학 제6항 예(재추출 3109행)

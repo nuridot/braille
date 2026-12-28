@@ -19,7 +19,7 @@ from semojum_braille.decoder.back import decode
 @pytest.mark.parametrize("src", [
     "50%",
     "증가율은 50%이다.",
-    "자녀가 정상일 확률은 25%이다.",
+    "남은 자리가 전체의 25%이다.",
     "5%이므로",
     "25℃에서",
     "30°이다",

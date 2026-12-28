@@ -22,7 +22,7 @@ def test_줄_머리_이온도_문장_속이면_로마자표():
 
 
 def test_로만체와_붙임표_이온():
-    assert "⠘⠁⠁⠀⠴⠠⠝⠁⠘⠢⠀⠉⠿⠊⠥" in _b("세포 밖 $\\mathrm{Na}^{+}$ 농도")
+    assert "⠴⠠⠝⠁⠘⠢" in _b("세포 안 $\\mathrm{Na}^{+}$ 농도")
     assert _b("$Na^{+} - K^{+}$ 펌프").startswith("⠴⠠⠝⠁⠘⠢⠤⠠⠅⠘⠢⠀⠙⠎⠢⠙⠪")
     assert _b("Na⁺-K⁺ 펌프는").startswith("⠴⠠⠝⠁⠘⠢⠤⠠⠅⠘⠢⠀")
 

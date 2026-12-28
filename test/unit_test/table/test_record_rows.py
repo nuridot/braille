@@ -15,7 +15,7 @@ import pytest
 from semojum_braille.encoder import table_braille as tb
 
 SHORT = "구분 | 갑 | 을\n키 | 170 | 165\n몸무게 | 60 | 55"
-LONG = ("구분 | 전통 사회 | 근대 이후의 사회\n"
+LONG = ("구분 | 첫째 모둠 | 둘째 이후의 모둠\n"
         "특징 | " + "가" * 120 + " | " + "나" * 120 + "\n"
         "사례 | " + "다" * 90 + " | " + "라" * 90)
 
@@ -64,7 +64,7 @@ class TestShape:
         """머리행 이름을 이름표로 쓴다 — 전치하지 않으므로 축 오판 위험이 없다."""
         monkeypatch.setenv("TABLE_RECORD_ROWS", "1")
         out = "\n".join(tb._render_grid(LONG))
-        assert tb._translate("전통 사회") in out
+        assert tb._translate("첫째 모둠") in out
         assert tb._translate("특징") in out
 
     def test_임계는_환경변수로_옮길_수_있다(self, monkeypatch):
