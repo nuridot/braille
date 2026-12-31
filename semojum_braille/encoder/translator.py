@@ -3240,6 +3240,9 @@ _SPECIAL_MAP.update(_LEGACY_GLYPH_MAP)   # sanitize 경로(다른 호출자)에�
 #   2027 gold 생명과학 p0032·p0127 `㈀+㈁>6` = ⠦⠄⠿⠁⠠⠴⠢⠦⠄⠿⠒⠠⠴…(소괄호 + 자음 낱자표, 제49항·제8항).
 _SPECIAL_MAP.update({chr(0x3200 + i): f"({c})" for i, c in enumerate("ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ")})
 _SPECIAL_MAP.update({chr(0x320E + i): f"({c})" for i, c in enumerate("가나다라마바사아자차카타파하")})
+#   ㈜·㈝·㈞(U+321C~U+321E)는 위 음절 범위(~U+321B) 바로 뒤라 표가 한 칸 모자랐다. 2026-12-31 실측:
+#   국립국어원 병렬 말뭉치에서 ㈜ 하나가 15,509칸 어긋났고 전부 ⣿(글자 빠짐)으로 나갔다. 정답은 「(주)」다.
+_SPECIAL_MAP.update({"㈜": "(주)", "㈝": "(오전)", "㈞": "(오후)"})
 
 
 def _restore_legacy_glyphs(s: str) -> str:
