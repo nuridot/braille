@@ -24,12 +24,6 @@ def test_홑_하트는_점역자_주():
 
 def test_가리킴표는_아직_경고로_남긴다():
     assert dropped_symbols("☞ 메뉴판(클릭)") == {"☞": 1}
-    assert _b("가족사랑♡").endswith("⠠⠄⠚⠓⠪⠠⠄")      # 점역자 주표로 묶은 "하트"
-    assert not dropped_symbols("가족사랑♡ ㈀ ♡♡")
-
-
-def test_가리킴표는_아직_경고로_남긴다():
-    assert dropped_symbols("☞ 메뉴판(클릭)") == {"☞": 1}
 
 
 def test_괄호_한글_주_오전_오후는_풀어_쓴_꼴과_같다():
