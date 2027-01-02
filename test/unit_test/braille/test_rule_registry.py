@@ -104,9 +104,11 @@ class TestSearchOnly:
     점역 경로에서 이 id 로 rule_trail 을 다는 일이 없어야 한다 — 조회가 없는 id 와 같게 굴어야 한다.
     """
 
-    def test_검색_전용은_101개(self):
-        assert len(_SEARCH_ONLY) == 101
-        assert len(_REGS) == 303 + 101
+    def test_검색_전용은_230개(self):
+        # 101 = 음악 · 국제음성기호(R-94). +129 = 두 제작 지침의 목차 전수 대조로 채운 조항
+        #   (NLD 5 · NISE 124, 2026-11-17). 엔진이 아직 rule_trail 을 달지 않아 검색 전용이다.
+        assert len(_SEARCH_ONLY) == 230
+        assert len(_REGS) == 303 + 230
 
     @pytest.mark.parametrize("rid", _SEARCH_ONLY)
     def test_조회에_안_걸린다(self, rid):

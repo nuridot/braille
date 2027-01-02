@@ -25,12 +25,17 @@ def test_낱말_소괄호는_통일영어점자_꼴() -> None:
     assert "⠦⠄" not in out and "⠠⠴" not in out
 
 
-def test_홑_낱자_보기_표지는_EBAE_괄호() -> None:
-    # C-165 A-2(#1229) — 표지 903곳 중 로마자표 구간 밖 807 이라 관행 ⠶ … ⠶(801, 6권). HS-REF-007 ans p0039 12행
+def test_홑_낱자_보기_표지도_통일영어점자_괄호() -> None:
+    """C-165 A-2 뒤집음(대표 결정 E2, 2026-12-24) — 종전 기대값은 옛 영어 점자 괄호 ⠶ … ⠶ 였다.
+
+    그 근거(「표지 903곳 중 로마자 구간 밖 807」)가 해석 오류다. 그 784 는 제29항 [다만](1507행)으로
+    로마자표를 생략한 영어 문단 안이라 구간 밖이 아니었다. UEB 1.3.3(961~963행)은 `7`(⠶)을
+    통일영어점자에서 쓰지 않는 부호로 적는다. 예문은 지어낸 것이다.
+    """
     # 밑줄(#1207)은 본문 경로(translate_body)가 적는다
-    assert translate_body("(a) <!강조>him<!/강조> about a Spanish barber")[0] == [_u("7a7 _1hm ab a ,spani% b>b]")]
-    # a · i · o 밖의 낱자는 1급 기호 ⠰ — gold `(b)` = ⠶⠰⠃⠶ 286
-    assert "⠶⠰⠃⠶" in translate_tagged_text("his home (b) the old one")
+    assert translate_body("(a) <!강조>him<!/강조> about a kind baker")[0] == [_u('"<a"> _1hm ab a k9d bak]')]
+    # a · i · o 밖의 낱자는 1급 기호 ⠰ — 제32항 예 1665행 `(e)` = `"<;e">` · UEB 예 2727행 `"<;h">`
+    assert "⠐⠣⠰⠃⠐⠜" in translate_tagged_text("his home (b) the old one")
 
 
 def test_숫자_보기_표지는_한글_소괄호() -> None:

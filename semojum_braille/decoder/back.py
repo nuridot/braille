@@ -2571,8 +2571,8 @@ def decode(braille: str, *, math: bool = False, english: bool = False,
     #     · 여는 표가 **앞 쪽에** 있다(24) — 쪽 단위로 디코드하므로 짝을 못 만든다
     #     · 줄임표가 바로 앞에 있다(12) — `⠠⠠⠠⠤⠄` 에서 `⠠⠤` 가 여는 표로 보여 짝이 깨진다
     #     · 구간이 240셀을 넘는다(12)
-    #   묵자 대조(홀드아웃 한 쪽): `⠊⠲⠤⠄⠴` 의 묵자는 **⠤⠄ 자리에 아무 글자도 없다.**
-    #   종전 출력에는 그 자리에 `-'` 가 남았다.
+    #   묵자 대조(수능특강 문학 p0151): `⠊⠲⠤⠄⠴` 의 묵자는 `다행이로다.”` 로
+    #   **⠤⠄ 자리에 아무 글자도 없다.** 종전 출력은 `다행이로다.-'”` 였다.
     #   ⚠ 여는 표(⠠⠤)는 안 버린다 — 된소리표+붙임표와 셀이 같아 378회가 본문이다.
     braille = braille.replace(_EMPH_CLOSE, "")
     # 줄을 넘는 UEB 밑줄 구간표 짝을 줄마다 다시 감싼다 — 라우터가 줄 단위라야 본다.
@@ -3926,7 +3926,7 @@ def _decode_line_router(line: str, math: bool, *, eng_ctx: bool = False,
                 out.append(_decode_line_router(line[last:], math, eng_tok=eng_tok))
             return "".join(out)
     # 네모 빈칸 ⠸⠦␣⠴⠇ — 규정 제73항. 가운데가 **공백 셀**이라 아래 토큰 분리가
-    # 여는 쪽과 닫는 쪽을 갈라 놓는다(layout_braille._ATOMIC_SEQS 와 같은 이유).
+    # 여는 쪽과 닫는 쪽을 갈라 놓는다(layout_braille._ATOMIC_RE 와 같은 이유).
     # 줄을 쪼개기 전에 통째로 치운다.
     line = line.replace(_BOX_CHAR_OPEN + _SPACE_CELL + _BOX_CHAR_CLOSE, "▯▯")
     # 네모 문자 ⠸⠦…⠴⠇ — 규정 제64항(재추출본 **2566~2567행** · 원장 R-68 "네모 문자는 `_8 0l`으로

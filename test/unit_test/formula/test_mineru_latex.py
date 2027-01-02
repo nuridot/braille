@@ -133,9 +133,15 @@ class TestScienceBraille:
         assert translate_body("포도당$+O_{2}$ → $CO_{2}+H_{2}O$")[0][0] == want
         assert translate_body("포도당 + O₂ → CO₂ + H₂O")[0][0] == want
 
-    def test_로마자표는_한_번만(self):
+    def test_화살표_위_한글은_한글표로_묶는다(self):
+        # 과학 점자 제18항 5호(재추출 4855~4857행): 화살표 위 한글은 ⠸⠷ · ⠸⠾ 로 묶어 화살표 앞에 붙이고, 나머지는 순수
+        #   반응식이다(예 4862~4863행 `N₂ + 3H₂ ⇄ 2NH₃` 는 위 · 아래 한글이 있어도 ⠴ 없이 `⠠⠠⠠⠝…`). 종전 기대(⠴ · ⠲ 한 번씩)는
+        #   한글 글자를 식 속 한글로 보아 식 전체를 한글 섞인 식으로 감쌌다(#1980).
         out = convert_latex(r"\mathrm{Hb} + 4 \mathrm{O} _ {2} \xrightarrow {결합} \mathrm{Hb}")
-        assert out.count("⠴") == 1 and out.count("⠲") == 1
+        assert "⠴" not in out and "⠲" not in out
+        assert out.startswith("⠠⠓⠃⠀⠢⠀") and "⠸⠾⠒⠕⠀⠠⠓⠃" in out
+        # 글자 점형까지 본다(4935~4936행 `결합하면` = ⠈⠳⠚⠃⠚⠑⠡). 번역기 훅이 꺼지면(시험 순서) 날한글로 나가 여기서 잡힌다
+        assert "⠀⠸⠷⠈⠳⠚⠃⠸⠾⠒⠕" in out
 
     def test_이온_위첨자와_부호는_규정형(self):
         # 규정 제2항 `0,h^5` = ⠴⠠⠓⠘⠢ — 위첨자 ⠘, + 는 ⠢.

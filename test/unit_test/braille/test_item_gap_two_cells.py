@@ -6,7 +6,8 @@
 
 gold 대조 3건(BRF 원문 그대로, 모두 두 칸):
     corpus/pages/braille/EBS-E26-001/ans/p0048.brf:8   `  #ja #2  #jb #5  #jc #3`
-    (나머지 2건은 홀드아웃 권이라 자리와 줄을 적지 않는다)
+    corpus/pages/braille/EBS-E26-017/ans/p0018.brf:3   `  #A #2  #B #5  #C #5  #D #1`
+    corpus/pages/braille/EBS-E26-011/ans/p0002.brf:6   `  #a #bd  #b #5  #c #2  #d #3`
 
 칸수 일치율(1,180쪽) 제11항 대리 74.18% → 83.63%, 전체 99.366% → 99.422%.
 CER 은 빈칸을 안 세므로 전후 셀 문자열이 1,180쪽 전부 동일하다(변화 0).

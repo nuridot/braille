@@ -13,26 +13,38 @@ from __future__ import annotations
 import pytest
 
 from semojum_braille.encoder.translator import translate_tagged_text as T
+from braille_ascii import ascii_to_unicode
 from semojum_braille.decoder.back import decode
 
 
-@pytest.mark.parametrize("src", [
-    "50%",
-    "증가율은 50%이다.",
-    "남은 자리가 전체의 25%이다.",
-    "5%이므로",
-    "25℃에서",
-    "30°이다",
-    "물가가 3%p 올랐다",
+# 「한글 점자」 제69항 [붙임 2](재추출 2719~2721행) 단위표 0 을 앞세우고 뒤 한글 앞에서 한 칸 띈다.
+# % 0p · %p 0pp 2727~2728행, ° 0d 2731행, ℃ 0d,c 2742행. 예문 `#aj0p`n` 2757 · `#ij0d`oi4` 2759 ·
+# `0d,c`n,s` 2761행. 정방향 출력을 되읽기만 하면 둘이 같이 틀려도 통과해 규정 셀을 가운데 둔다.
+@pytest.mark.parametrize("src,brf", [
+    ("50%", "#ej0p"),
+    ("증가율은 50%이다.", ".[7$%1z`#ej0p`oi4"),
+    ("참여율은 35%이다.", ";<5:%1z`#ce0p`oi4"),
+    ("5%이므로", '#e0p`oe["u'),
+    ("25℃에서", "#be0d,c`n,s"),
+    ("30°이다", "#cj0d`oi"),
+    ("물가가 3%p 올랐다", 'e&$$`#c0pp`u1"</i'),
 ])
-def test_숫자_뒤_단위는_왕복한다(src):
-    assert decode(T(src)) == src
+def test_숫자_뒤_단위는_왕복한다(src, brf):
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert T(src) == cells
+    assert decode(cells) == src
 
 
-@pytest.mark.parametrize("src", ["A4용지", "MP3 파일", "pH 농도"])
-def test_로마자표는_그대로_읽힌다(src):
+@pytest.mark.parametrize("src,brf", [
+    ("A4용지", "0,a#d+7.o"),            # 제35항 1725행
+    ("MP3 파일", "0,,mp#c`d<o1"),       # 0,,mp#c 1723행 · 파일 d<o1 2972행
+    ("pH 농도", "0p,h4`c=iu"),          # 「과학 점자」 제30항 5055행
+])
+def test_로마자표는_그대로_읽힌다(src, brf):
     """⠴ 가 **런 앞**에 오는 자리는 종전대로 로마자다(제35항)."""
-    assert decode(T(src)) == src
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert T(src) == cells
+    assert decode(cells) == src
 
 
 def test_퍼센트포인트가_역표에_있다():

@@ -17,7 +17,7 @@ def _body(text: str) -> str:
 
 
 def test_규정_예문_종이접기():
-    # 재추출 2844행 — 앞뒤 칸은 묵자대로 둔다.
+    # 재추출 2860~2861행 — 앞뒤 칸은 묵자대로 둔다.
     assert _body("종이접기 & 클레이아트") == \
         ascii_to_unicode('.=o.sb@o`0@&4`f!"no<h{', backtick="space")
 

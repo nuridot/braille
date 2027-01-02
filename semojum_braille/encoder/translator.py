@@ -271,8 +271,10 @@ _FORMULA_RE      = re.compile(r"<!수식>(.*?)<!/수식>", re.DOTALL)
 #   단순 분수와 소수를 제외"한다. 단순 수(정수 · 소수 · 음수 · 수/수 분수)는 자리를 가리지 않고 두 칸 대상이
 #   아니라 묵자 빈칸대로 한 칸 · 조사는 붙인다 — 제64항 예(2586~2587행) `① ㄱ, ㄴ  ② ㄱ, ㄷ` = `#1`=a"`=3``#2…`
 #   (#1083 선택지 뒤) · 글 속 `값은 $3$이다`(#1095 현장 지적 3). gold 94권 붙임 3,167 : 두 칸 11(원장 C-156).
+#   음수 부호는 ASCII `-` 와 빼기표 U+2212 를 같이 본다(#1973). `−` 가 수식 원자가 된 뒤 `값은 −\frac{1}{2}이다.` 의 `−` 가
+#   식에 들어와 단순 분수를 두 칸 대상으로 봤다.
 _CIRCLED_BR_RE = re.compile(r"⠼[⠂⠆⠒⠲⠢⠖⠶⠦⠔⠴]")    # 동그라미 숫자 ①~⑩ 점형(내려 쓴 수)
-_SIMPLE_NUM_MATH_RE = re.compile(r"\s*-?\s*(?:\\[dt]?frac\s*\{?\s*\d+\s*\}?\s*\{?\s*\d+\s*\}?|\d+(?:\.\d+)?)\s*")
+_SIMPLE_NUM_MATH_RE = re.compile(r"\s*[-−]?\s*(?:\\[dt]?frac\s*\{?\s*\d+\s*\}?\s*\{?\s*\d+\s*\}?|\d+(?:\.\d+)?)\s*")
 # 글 속 글자 하나 수식(`$a$`)은 로마자다 — 제32항 예(재추출 1653행) `다음 a, b, c의 값` = `0a1 ;b1 ;c4w`
 #   (#1095 현장 지적 4). gold 94권 로마자꼴 11,692 : 수식꼴 77(원장 C-155).
 #   가드: 앞뒤 글에 로마자 · 수 · 연산 기호 · 괄호가 붙으면 식의 일부라 수식 그대로(`y=sin $x$`, `$f$(x)`).
@@ -287,7 +289,7 @@ _MATH_NEIGHBOR_RE = re.compile(r"[A-Za-z0-9=+\-−<>≤≥×÷·/^_()\[\]{}|'′
 # 평문 결합 윗줄(U+0305)이 붙은 대문자 이름(`AB̅=CD̅=2` · `A̅B̅`) · 홑 소문자(`x̅`)는 선분 · 가로바 수식이다(#1810).
 #   로마자로 가면 `⠴⠰⠠⠠⠁⠃⠲⠈⠉` 처럼 로마자표가 붙고 윗줄표가 뒤에 섰다. `\overline{…}` 로 바꿔 수식 길에 보내면
 #   수학 제35항 선분(⠈⠉ 를 앞에, 재추출 3728~3730행) · 제23항 가로바(⠭⠈⠉, 3630~3632행)를 `convert_latex` 가 가르고,
-#   수식이라 제12항 1(3254행)대로 로마자표 없이 앞뒤 두 칸이다. gold 한 쪽도 ⠈⠉ 를 이름 앞에 둔다.
+#   수식이라 제12항 1(3254행)대로 로마자표 없이 앞뒤 두 칸이다. gold 009 해설 9쪽 `⠀⠀⠈⠉⠠⠠⠁⠃⠒⠒⠈⠉⠠⠠⠉⠙⠒⠒⠼⠃⠀`.
 #   추출은 지면의 한 줄 윗줄을 이름의 마지막 글자에만 붙이기도 한다(`AB̅`) — 윗줄이 하나라도 있는 대문자 이름 전체를 잡는다.
 _OVERLINE_NAME_RE = re.compile(r"(?<![A-Za-z])(?:[A-Z][′']?\u0305?){1,4}(?![A-Za-z\u0305])")
 _OVERLINE_LOWER_RE = re.compile(r"(?<![A-Za-z])([a-z])\u0305(?![A-Za-z])")
@@ -444,7 +446,8 @@ _DIGIT_LOWER_AJ_RE = re.compile(r"(?<=\d)(?=[a-j])")
 #   ⚠ `$`는 뺐다 — 재추출 묵자에서 `$…$한글` 꼴 LaTeX 경계가 8,249건이라 화폐로 오인한다
 #     (gold 의 `⠴⠈⠎` 뒤 한 칸은 전권 0건, 붙은 것 9건).
 #   · 옹스트롬 `Å` 도 같은 [붙임 2] 표의 비로마자 단위다(2746행 `0*`, #1570). U+212B 는 입구에서 U+00C5 로 바꾼다.
-_UNIT_MONEY_HANGUL_RE = re.compile(r"(%p|[%‰°℃℉Å\u212b￦￠€￡￥₣])(?=[가-힣])")
+#   · 퍼센타일 `%ile` 도 같은 표의 단위다(2725 · 2730행 `0pt`, #1973). 없으면 `%` 뒤 `ile` 가 로마자로 새 `⠴⠏⠴⠊⠇⠑⠲` 가 나갔다.
+_UNIT_MONEY_HANGUL_RE = re.compile(r"(%ile|%p|[%‰°℃℉Å\u212b￦￠€￡￥₣])(?=[가-힣])")
 # 「한국 점자 규정」 제71항 [다만](재추출 2839~2842행) — 한글과 혼동되는 &는 로마자표와 로마자
 # 종료표로 감싼다. 예문 `종이접기 & 클레이아트` = `.=o.sb@o`0@&4`f!"no<h{`(앞뒤 칸은 묵자대로).
 # 감싸지 않은 ⠈⠯ 는 한글 `굴` 과 같은 셀이다. 양옆이 로마자·숫자면(`AT&T`·`Words & Phrases`)
@@ -491,8 +494,16 @@ _LATIN_UNIT = r"(?:mm|cm|km|nm|mg|kg|mL|ml|dL|dl|kcal|cal|kPa|kJ|ha|in)"
 # 한 글자 단위도 **빗금으로 다른 단위가 이어지면** 단위다(#1739, `10m/s` · `5N/m`). 변수와 헷갈릴 일이 없다.
 #   제69항 예문 꼴 `#aj0m_/s4`, 2027 gold `#cf0m_/s4w`(m_/s 든 BRF 81개). 종전엔 `#ajm_/s` 로 표가 다 빠졌다.
 _SLASH_UNIT_HEAD = r"[A-Za-z](?=/(?:[A-Za-z]|[\u3380-\u33df]))"
+# 빗금 **뒤** 단위는 1~3 글자인데 **전대문자 두 글자 이상은 뺀다**(#2082). 전대문자 두세 글자(`5kg/ABC` ·
+#   `/LTE`)는 단위가 아니라 약어다 — 여기 넣으면 `_unit_cells` 가 대문자마다 ⠠ 를 붙여 글자마다 대문자표로
+#   나가는데, 원장 R-130 은 「대소문자 섞인 단위」를 판정 보류로 두었고(말뭉치는 글자마다 · 교과서 gold 는
+#   단어표로 서로 반대) 교과서 gold 쪽이 단어표다. 보류 항목을 말뭉치 쪽으로 뒤집지 않으려고 뺀다.
+#   반대로 **대소문자가 섞인 두세 글자는 단위다**(`kWh` · `Pa` · `Wh` · `Nm`) — 통일영어점자 10.12.1 예문
+#   (재추출 6041행) `kwh or kWh kwh       or k,wh` 가 `kWh` 를 단위로 직접 들고, 대문자가 하나뿐이라
+#   `_unit_cells` 가 ⠠ 를 한 번만 붙인다(⠅⠠⠺⠓ = `k,wh`). R-130 이 다루는 「글자마다 대문자표」 자리가 아니다.
+#   종전 꼴(`[A-Z]|[a-z]{1,3}`)은 이 섞인 꼴까지 같이 뺐다(말뭉치 전수 빗금 단위 매치 388 → 381).
 _LATIN_UNIT_RE = re.compile(
-    rf"(?<![A-Za-z0-9.,])(\d+(?:[.,]\d+)*[^\S\n]?)((?:{_LATIN_UNIT}|{_SLASH_UNIT_HEAD})(?:/(?:{_LATIN_UNIT}|[a-z]{{1,3}}|[\u3380-\u33df]))*)"
+    rf"(?<![A-Za-z0-9.,])(\d+(?:[.,]\d+)*[^\S\n]?)((?:{_LATIN_UNIT}|{_SLASH_UNIT_HEAD})(?:/(?:{_LATIN_UNIT}|(?![A-Z]{{2}})[A-Za-z]{{1,3}}|[\u3380-\u33df]))*)"
     r"(?![A-Za-z])(?![^\S\n]*(?:\ufdd2⠸[⠂⠆⠶])?[A-Za-z])")   # 뒤 낱말 앞 영어 밑줄 표지(#1204)는 건너본다
 # `킬로미터/h` 처럼 한글 단위 뒤 빗금의 로마자 단위(예문 `80킬로미터/h` = `…_/0h4`). 줄 끝에서 종료표가 빠졌다.
 _HANGUL_SLASH_UNIT_RE = re.compile(r"(?<=[가-힣])/([a-z]{1,3})(?![A-Za-z])(?![^\S\n]*[A-Za-z])")
@@ -501,7 +512,9 @@ _HANGUL_SLASH_UNIT_RE = re.compile(r"(?<=[가-힣])/([a-z]{1,3})(?![A-Za-z])(?![
 # 종료표를 안 적는 뒤따름 — 숫자(제35항) · 점형이 다른 `, : ; ―`(제33항) · 점형이 같은 `. ? !`(제33항 [다만]) ·
 #   닫는 괄호·따옴표(제34항). 2027 val 에서 넣었다가 되물린 자리: `반경: 1km.`(gold ⠴⠅⠍⠲ 하나) ·
 #   `가로 7cm, 세로`(gold ⠴⠉⠍⠐) · `(600mm 이상)` 계열 `⠴⠍⠍⠠⠴`.
-_UNIT_NO_TERM = set("0123456789,:;―.?!)]}’”")
+# 여는 소괄호 · 대괄호도 넣는다(원장 R-125, 제46항 예문 재추출 2071~2073행 `BMI(체질량 지수)` = `0,,bmi8'…` ·
+#   `체중(kg)` = `;n.m78'0kg,0`) — 단위 바로 뒤 괄호 앞에 종료표를 적던 자리다(#2082).
+_UNIT_NO_TERM = set("0123456789,:;―.?!)]}’”([")
 
 
 def _unit_end(text: str, at: int) -> str:
@@ -895,7 +908,7 @@ class _RomanCtx:
     재점역하는 동안 문맥이 덮여 같은 줄이 호출 순서에 따라 다르게 나온다.
     """
 
-    __slots__ = ("has_hangul", "hangul_ratio", "opened", "tail_term", "hyphen_link", "follow", "eng_prose", "prev", "cells")
+    __slots__ = ("has_hangul", "hangul_ratio", "opened", "tail_term", "hyphen_link", "follow", "eng_prose", "prev", "cells", "tm_term", "paren_link")
 
     def __init__(self, text: str, *, force: bool = False) -> None:
         han = len(_HANGUL_SYL_RE.findall(text))
@@ -922,6 +935,12 @@ class _RomanCtx:
         self.prev = ""
         # 표 줄인가(`<!칸>` · 칸 사이 ` | `, 표 선형 초안이 한 행을 한 줄로 넘긴다). 칸은 라벨이라 산문으로 보지 않는다(원장 C-99).
         self.cells = False
+        # 로마자 낱말 바로 뒤 상표 기호 ™(⠘⠞, 문자표가 먼저 점자로 바꿔 세그를 끊는다) 뒤에 적을 종료표(#1986). None 이면 할 일 없음.
+        self.tm_term: str | None = None
+        # 통일영어점자 여는 소괄호 ⠐⠣ 로 연 구간 안인가(원장 R-134). `hyphen_link` 와 **따로** 든다 —
+        #   괄호 안의 붙임표 · 빗금 · 앰퍼샌드 · 물결이 `hyphen_link` 를 제 기호로 덮어쓰므로, 그 값으로는
+        #   닫는 괄호에 닿는 마지막 세그에서 「괄호로 연 구간」임을 알 수 없다. 여는 짝에서 켜고 닫는 짝에서 끈다.
+        self.paren_link = False
 
     def wants_roman(self) -> bool:
         """세그에 한글이 없어도 줄 문맥상 ⠴를 새로 열어야 하는가."""
@@ -944,12 +963,22 @@ def _emit_mixed(text: str, result: list[str], ctx: "_RomanCtx | None" = None) ->
     def _seg(seg: str, follow: str = "") -> str:
         if ctx is not None:
             ctx.tail_term = False
+            ctx.tm_term = None
             ctx.follow = follow
             ctx.prev = next((r for r in reversed(result) if r), "")[-3:]
         linked = ctx is not None and ctx.hyphen_link
         out = _safe_to_unicode(seg, ctx=ctx)
         if ctx is not None:
             ctx.hyphen_link = False
+            # 닫는 괄호가 이 세그 바로 뒤 점자 묶음을 지나갔으면 괄호 구간은 거기서 끝이다(원장 R-134).
+            #   종전엔 닫는 짝 가지(`_split_english` 의 `paren_run`)에 닿아야만 꺼져서, 괄호 안이 연결 부호로
+            #   **끝나는** 꼴(`AB(CD-)`)은 ⠐⠜ 가 그 가지에 안 걸려(`follow` 가 ⠤ 로 시작한다) 켠 채 남았다.
+            #   켜진 값은 뒤 요소 · 뒤 줄에서 여는 짝이 안 걸린 괄호(`AB.(CD)`)에 잘못 걸려 종료표를 더 적는다
+            #   (`_RomanCtx` 독스트링의 「같은 줄이 호출 순서에 따라 다르게 나온다」와 같은 종류다).
+            #   ⚠ 세그 경계마다 통째로 내리면 안 된다 — 연결 부호 목록 밖 부호(`AB(CD'EF)` 의 ⠄)로 끊긴
+            #     구간은 이 표시의 이어짐으로만 닫는 괄호에 닿는다.
+            if "⠐⠜" in re.match(r"[⠀-⣿]*", follow).group():
+                ctx.paren_link = False
         # 붙임표(⠤) 뒤 순수 로마자 세그: 세그 분리로 한글 문맥이 사라져 braillify가
         # 로마자표를 못 붙인다. 정답 관행은 여는 ⠴만·종료표 생략(-⠴UN- , 사회문화
         # p100·108 실측, 교차 59건). 직전 결과가 ⠤로 끝날 때만 ⠴를 접두한다.
@@ -1017,17 +1046,31 @@ def _emit_mixed(text: str, result: list[str], ctx: "_RomanCtx | None" = None) ->
         #   빗금도 같다(#1741): `O/X` · `A/B` · `TCP/IP` 를 ⠴⠠⠕⠲⠸⠌⠴⠠⠭⠲ 로 닫고 다시 열었다. 로마자 사이 빗금은 통일영어점자
         #   빗금이다(제32항). 실로암브레일도 한 구간(⠴⠠⠕⠸⠌⠠⠭⠲)이다. 2027 dev · val 에서 바뀌는 줄 2, 둘 다 새 꼴이 gold 에
         #   있다(생명과학 E26-001 p038 `0ti_/ti4"!`). 빗금 뒤가 한글이면(`KTX/새마을호`) 종전대로 닫는다(제33항 [다만]).
-        link_sym = next((x for x in ("⠤", "⠈⠔", "⠸⠌") if follow and follow.startswith(x)), "")
+        #   앰퍼샌드도 같다(#2082): `AT&T` · `A&B` 를 ⠴⠠⠠⠁⠞⠲⠈⠯⠴⠠⠞⠲ 로 닫고 다시 열었다. 제33항(1667~1669행)이 종료표를
+        #   생략하는 부호를 `, : ; ―` 로, [다만](1682~1684행)이 `. ? ! ...` 와 `/ - ~` 로 못 박았고 거기에 `&` 가 없다.
+        #   제71항 [다만](2857~2858행)은 "한글과 혼동되는 앰퍼샌드(&) … 는 로마자표와 로마자 종료표를 사용하여 적는다"로
+        #   `&` 를 **첫 항목으로 들고 있다**(예문 2860~2861행 `종이접기 & 클레이아트` 의 BRF 는 0@&4,
+        #   곧 로마자표 + ⠈⠯ + 종료표다). 그 조항은 한글 문맥에서
+        #   홀로 선 `&` 자리이고(`_wrap_hangul_amp`), 양옆이 로마자인 `&` 는 제29항 후단으로 이미 구간 **안**이다.
+        #   두 조항의 점형이 ⠈⠯ 로 같아 결론은 같다 — 끊었다 다시 여는 네 칸만 고친다.
+        #   띄어 쓴 꼴(`Words & Phrases`)은 세그 끝이 빈칸이라 여기 안 걸린다.
+        #   로마자에 바로 붙은 여는 괄호도 같다(#2082): `MD(Merchandiser)를` 를 ⠴⠠⠠⠍⠙⠦⠄…⠠⠴⠐⠮ 로 끊었다.
+        #   제32항 예(1664~1666행)는 괄호를 구간 안 통일영어점자 ⠐⠣ ⠐⠜ 로 적는다(근거는 `_ROMAN_PAREN_RE` 주석).
+        #   여기 닿는 ⠐⠣ 는 `_hold_eng_punct` 가 맡긴 자리뿐이라 한글 음절과 헷갈리지 않는다.
+        link_sym = next((x for x in ("⠤", "⠈⠔", "⠸⠌", "⠈⠯", "⠐⠣") if follow and follow.startswith(x)), "")
         nxt = follow[len(link_sym):len(link_sym) + 1] if link_sym else ""
-        if (link_sym and ctx is not None and nxt.isascii() and nxt.isalpha()
-                and seg[-1:].isascii() and seg[-1:].isalpha()
+        side = str.isalnum if link_sym == "⠐⠣" else str.isalpha   # 괄호는 숫자에 붙은 자리도 구간 안(`E1(A+)` · `H3N2(A2)`)
+        if (link_sym and ctx is not None and nxt.isascii() and side(nxt)
+                and seg[-1:].isascii() and side(seg[-1:])
                 and (link_sym == "⠤" or (ctx.tail_term and out.endswith("⠲"))
-                     or (link_sym in ("⠈⠔", "⠸⠌") and ctx.opened and not ctx.tail_term))):
+                     or (link_sym in ("⠈⠔", "⠸⠌", "⠈⠯", "⠐⠣") and ctx.opened and not ctx.tail_term))):
             if ctx.tail_term and out.endswith("⠲"):
                 out = out[:-1]
             ctx.opened = True
             ctx.tail_term = False
             ctx.hyphen_link = link_sym
+            if link_sym == "⠐⠣":
+                ctx.paren_link = True       # 괄호 짝은 따로 기억한다 — 구간 안 연결 부호가 덮지 못하게(원장 R-134)
             return out
         # 종료표를 적어야 하는데 세그가 끊겨 못 적은 자리(#944). 문자표가 `[`·`/`·`-` 를 먼저 점자로 바꿔
         #   로마자 세그가 거기서 끊기고, 줄 문맥 경로(`_split_english` 의 ctx 가지)는 제34항(묶인 로마자)으로 보고
@@ -1048,7 +1091,9 @@ def _emit_mixed(text: str, result: list[str], ctx: "_RomanCtx | None" = None) ->
                 after_ws = seg[len(core):]
                 if after_ws and len(w) >= 2 and follow.startswith(("⠦⠆", "⠦⠄", "⠠⠦")):
                     out = out[:len(out) - len(out) + len(out.rstrip("⠀ "))] + "⠲" + out[len(out.rstrip("⠀ ")):]
-                elif (not after_ws and not re.search(r"\d\s*$", pre)
+                # 줄표 —(문자표가 먼저 ⠤⠤ 로 바꾼다)는 붙임표가 아니라 제33항 부호라 종료표를 안 적는다(재추출 1667~1669행,
+                #   예 1679~1681행 `Hedy Lamarr―미국의` = …⠗⠤⠤⠑⠕…). U+2015 ― 는 문자표에 없어 `_eng_terminator` 가 그렇게 적는다(#1986).
+                elif (not after_ws and not re.search(r"\d\s*$", pre) and not follow.startswith("⠤⠤")
                       and ((w[0].isupper() and follow.startswith(("⠸⠌", "⠤"))
                             and "가" <= follow.lstrip("⠸⠌⠤")[:1] <= "힣")
                            or (follow.startswith("⠈⠔") and "가" <= follow[2:3] <= "힣"))):
@@ -1076,9 +1121,13 @@ def _emit_mixed(text: str, result: list[str], ctx: "_RomanCtx | None" = None) ->
             while j < m.end() and j not in keep:
                 j += 1
             pre = text[last:i]
+            chunk = text[i:j]
             if pre:
                 result.append(_seg(pre, text[i:]))
-            result.append(text[i:j])
+                if ctx is not None and ctx.tm_term is not None:   # 로마자 낱말 + ™ — 종료표는 ™ 뒤(_split_english)
+                    chunk = chunk[:2] + ctx.tm_term + chunk[2:]
+                    ctx.tm_term = None
+            result.append(chunk)
             if ctx is not None and _OPEN_BRACKET_RE.search(text[i:j]) and _BRACKET_LABEL_RE.match(text, j):
                 # 괄호로 묶인 이름표는 묶음마다 로마자표를 적는다(#1377). 묶인 로마자는 종료표 대신 괄호로 닫히므로(제34항
                 #   재추출 1709행) 새 묶음의 이름표는 로마자표를 새로 적는다. 제29항 후단 '연이어'에 묶음을 넘는 경우는 조항에
@@ -1421,16 +1470,40 @@ def _space_arrow(text: str) -> str:
 # 제51항 본칙(2346행) — 쌍점의 앞은 붙이고 뒤는 한 칸 띄운다(`일시: 2006년` 2348~2349행). 묵자 `자료 : 설명` 의 앞 빈칸이
 #   빈칸 셀로 나갔다(#1546). 2027 비홀드아웃 gold 쌍점은 동아시아사 601 · 세계사 828 · 사회문화 43곳 모두 앞 붙임 · 뒤 한 칸이고
 #   MinerU 경계에도 앞이 한글인 ` : ` 가 824자리다. 앞이 한글이고 뒤가 빈칸일 때만 걷는다.
-#   ponytail: 보통 빈칸(U+0020)을 둔 그 밖의 자리(`1 : 1` · `(넓이) : (넓이)` · `사과 · 배`)는 gold 를 안 쟀다 — 재면 넓힌다.
+#   #1987 — 닫는 괄호 · 따옴표 뒤도 걷는다(`(가) : 설명` → `(가): 설명`). gold dev · val 닫는 부호 뒤 쌍점 1,124곳 모두 앞 붙임 ·
+#   앞 빈칸 0, 우리는 71자리가 띄웠다. 수식 구간 · 태그 · 홑화살괄호 묶음(`_ART46_PROTECT_RE`) 안은 안 건드린다.
+#   ponytail: 보통 빈칸(U+0020)을 둔 그 밖의 자리(`1 : 1` · `사과 · 배`)는 gold 를 안 쟀다 — 재면 넓힌다.
 _THIN_GAP = r"[\u2009\u2005\u2006\u200a]"
 _CIRCLE_THIN_GAP_RE = re.compile(rf"([◯〇⭕⭘○◎])(?:{_THIN_GAP})+(?=[◯〇⭕⭘○◎])")
 _COLON_THIN_GAP_RE = re.compile(rf"(?<=\d){_THIN_GAP}*:{_THIN_GAP}*(?=\d)")
 _COLON_LEAD_SPACE_RE = re.compile(r"(?<=[가-힣])[ \t\u2009\u2005\u2006\u200a]+:(?=\s)")
+_COLON_CLOSER_SPACE_RE = re.compile(r"(?<=[)\]}」』’”〉》])[ \t\u2009\u2005\u2006\u200a]+:(?=\s)")
+# 닫는 태그가 사이에 낀 꼴(`<!드러냄>(가)<!/드러냄> : 설명`). 위 식은 글을 태그에서 조각내 뒤 조각의 앞 글자를 못 본다
+#   (#1987 검토 L-2). 닫는 태그를 하나 이상 끼운 자리만 따로 본다 — 수식 구간 안이면 `<!/수식>` 뒤라 이미 구간 밖이다.
+_COLON_CLOSER_TAG_RE = re.compile(
+    r"(?<=[)\]}」』’”〉》])((?:<!/[^>]*>)+)[ \t\u2009\u2005\u2006\u200a]+:(?=\s)")
+_COLON_GAP_RE = re.compile(r"[ \t\u2009\u2005\u2006\u200a]+:(?=\s)")   # 끊을 자리 셈이 같은 자리를 본다(`_break_offsets_in`)
 _MIDDOT_THIN_GAP_RE = re.compile(rf"(?<=[^\s<>]){_THIN_GAP}*·{_THIN_GAP}*(?=[^\s<>])")
 
 
+def _attach_closer_colon(text: str) -> str:
+    """닫는 괄호 · 따옴표 뒤 쌍점의 앞 빈칸을 걷는다(제51항 2346행). 수식 구간 · 태그 안은 안 건드린다."""
+    text = _COLON_CLOSER_TAG_RE.sub(r"\1:", text)
+    if not _COLON_CLOSER_SPACE_RE.search(text):
+        return text
+    parts, last = [], 0
+    for m in _ART46_PROTECT_RE.finditer(text):
+        parts += [_COLON_CLOSER_SPACE_RE.sub(":", text[last:m.start()]), m.group()]
+        last = m.end()
+    return "".join(parts) + _COLON_CLOSER_SPACE_RE.sub(":", text[last:])
+
+
 def _attach_colon_middot(text: str) -> str:
-    return _MIDDOT_THIN_GAP_RE.sub("·", _COLON_LEAD_SPACE_RE.sub(":", _COLON_THIN_GAP_RE.sub(":", text)))
+    text = _MIDDOT_THIN_GAP_RE.sub("·", _COLON_LEAD_SPACE_RE.sub(":", _COLON_THIN_GAP_RE.sub(":", text)))
+    # 한글이 없는 줄은 그대로 둔다 — 통일영어점자는 묵자 띄어쓰기를 따른다(부록 1 제1항 위임, #1987 검토 L-3).
+    #   `Read the passage (A) : Choose …` 의 빈칸을 걷으면 묵자와 달라진다.
+    return "\n".join(_attach_closer_colon(ln) if _HANGUL_SYL_RE.search(ln) else ln
+                     for ln in text.split("\n"))
 
 
 # 제54항(재추출 2406행) — 여는 따옴표 · 괄호 뒤, 닫는 따옴표 · 괄호 앞은 붙여 쓴다. 제52항 [붙임 1](2369~2370행) · [붙임 2]
@@ -1614,6 +1687,12 @@ _HANJA_PAREN_LEAD_SPACE_RE = re.compile(
 _BLANK_PAREN_RE = re.compile(r"^\s+$")
 
 
+def _ueb_letter_paren(ch: str) -> str:
+    """홑 낱자 `(x)` → 통일영어점자 소괄호 ⠐⠣ … ⠐⠜(제32항 예 1664~1666행). 근거는 `_eng_bracket_repl` 주석."""
+    body = ("" if ch.lower() in "aio" else "⠰") + eng_braille.translate(ch)
+    return "⠐⠣" + body + "⠐⠜"
+
+
 def _paren_repl(m: re.Match) -> str:
     """표시 문자 괄호 → **규정 제49항 소괄호 그대로**(⠦⠄ … ⠠⠴). 2026-08-06 판정 번복.
 
@@ -1631,8 +1710,10 @@ def _paren_repl(m: re.Match) -> str:
 
     남기는 두 가지:
       · 한자 병기 괄호는 통째 생략(정답 언어 p053 '과목(果木)' → '과목').
-      · 배열형 (A)-(B)-(C)는 gold가 동그라미형 묶음 ⠶⠠x⠶으로 적는다(제64항 계열,
-        구판 외국어 516건). 신규 코퍼스에 외국어 권이 없어 재확인 못 했으므로 유지한다.
+      · 배열형 (A)-(B)-(C)는 **줄에 한글이 있을 때만** gold 관행 ⠶⠠x⠶ 로 적는다(제64항 계열,
+        구판 외국어 516건). 한글 없는 줄은 제32항 구간 안이라 통일영어점자 괄호다(원장 C-165,
+        대표 결정 E2 2026-12-24). 한글 줄은 제32항 예(1664행)와 제34항 예(1717~1719행)가
+        갈려 자문 중이라 종전대로 둔다.
     """
     inner = m.group(1)
     if _BLANK_PAREN_RE.match(inner):
@@ -1642,8 +1723,28 @@ def _paren_repl(m: re.Match) -> str:
     if len(inner) == 1 and inner.isascii() and inner.isalpha() and inner.isupper():
         after, before = m.string[m.end():], m.string[:m.start()]
         if re.match(r"\s*[-–—~∼〜]\s*\(", after) or re.search(r"\)\s*[-–—~∼〜]\s*$", before):
-            return "⠶⠠" + _ALPHA_MAP[inner.lower()] + "⠶"      # 배열형 답지
+            line = before[before.rfind("\n") + 1:]
+            if _HANGUL_SYL_RE.search(line) or _HANGUL_SYL_RE.search(after.split("\n", 1)[0]):
+                return "⠶⠠" + _ALPHA_MAP[inner.lower()] + "⠶"  # 배열형 답지 — 한글 줄은 종전 관행
+            return _ueb_letter_paren(inner)
     return m.group(0)              # 그 밖에는 원문 괄호 그대로 — 규정 셀이 나간다
+
+
+# 배열형 답지 `(A) – (C) – (B)` 의 줄표는 통일영어점자 줄표 ⠠⠤ 다(UEB 7.2, 3280~3281행 `,-`). 붙이든
+#   띄우든 같다 — 예 2720 · 2716행(5.7.1 절) `V–VII` = `;,v,-,,vii` · `b–e` = `;b,-;e` · 1379행 `–(after` = `,-"<af` ·
+#   1386행 `–GREAT` = `,-,,grt`. 문자표가 한글 꼴 ⠤⠤ · ⠤ 로 바꾸기 전에 여기서 적는다.
+#   줄바꿈을 넘는 자리(`(A) –\n(B)`)도 적는다 — 배열형을 알아보는 `_paren_repl` 쪽 정규식이 `\s*` 라
+#   줄을 넘어도 괄호는 통일영어점자 꼴이 되므로, 사이 기호만 한글 꼴로 남으면 안 된다(독립 검토 #2029-2).
+# 배열형 판정은 `- – — ~ ∼ 〜` 를 다 받지만 여기서 고치는 것은 `– —` 뿐이다. 나머지는 문자표가 내는 셀이
+#   이미 통일영어점자와 같아서다. 붙임표 `-` → ⠤(UEB 7.2.5, 3325 · 3328~3329행: 띄어 쓴 붙임표는 붙임표 그대로),
+#   물결표 `~ ∼ 〜` → ⠈⠔(UEB 3.25 tilde `@9`, 2110~2111행 · 기호표 11317행. 한글 문장부호표 물결표와 같은 셀이다).
+_ARRAY_DASH_RE = re.compile(r"(?<=⠐⠜)(\s*)[–—](\s*)(?=⠐⠣)")
+
+
+def _mark_paren_sub(text: str) -> str:
+    """표시 문자 괄호 치환 한 자리 — 호출부가 둘이라 줄표 뒷손질까지 여기서 묶는다."""
+    text = _MARK_PAREN_RE.sub(_paren_repl, _HANJA_PAREN_LEAD_SPACE_RE.sub("", text))
+    return _ARRAY_DASH_RE.sub(r"\1⠠⠤\2", text)
 
 
 # ★ B-06(원장) — 겹화살괄호 《 》를 여기서 뺐다. 2026-08-22 대표 승인.
@@ -1696,6 +1797,35 @@ def _paren_repl(m: re.Match) -> str:
 # 줄머리 글머리 • 뒤는 한 칸이다(「한국 점자 규정」 제72항 예 `□ 2021 …` = `_7`#bjba`, 재추출 2904 · 2908행). 추출이 그 칸을 자주
 #   잃는다(dev · val 교열 출력 줄머리 • 뒤 붙음 724). gold dev · val 줄머리 `_4` 뒤 빈칸 4,115 · 붙음 1.
 _LINE_HEAD_BULLET_RE = re.compile(r"(?m)^([ \t]*(?:<![^>]+>[ \t]*)*)•(?=[^\s•\x00-\x1f])")
+# 줄머리 가운뎃점은 가운뎃점이 아니다. 「한국 점자 규정」 제50항(재추출 2325~2326행) "가운뎃점은 … 줄 첫머리에는 올 수 없다".
+#   그 자리의 `·` · `∙` 는 제72항 글머리 가운뎃점 •(2883 · 2888행 ⠸⠲)으로 적고 뒤를 한 칸 띄운다(위와 같음, 2908행). 종전에는
+#   가운뎃점 ⠐⠆ 로 줄머리에 나갔다(#1980). gold val 019 줄머리 `·` 19곳 · dev 001 `∙` 3곳이 모두 `⠸⠲⠀`.
+#   줄머리 `·` 줄이 둘 이상이면 글머리 목록이라 모두 바꾼다(파이프라인 `_join_middot_wraps` 가 같은 규칙으로 잇지 않고 넘긴다).
+#   두 줄 글의 둘째 줄 `·` 도 글머리다(제72항 예 2902~2905행 「제목 + 글머리 하나」 꼴, 파이프라인은 두 줄 블록을 폭으로 못 가려
+#   잇지 않는다). 그 밖에 하나뿐이면 첫 줄과 글머리 줄 바로 뒤 줄만 본다. 문단 가운데 줄머리 `·`(`마늘\n·고추` 꼴)는 인쇄 줄바꿈에 밀린
+#   가운뎃점이라 글머리가 아니다(gold 는 앞 줄 끝에 붙인다). 상자 테두리 줄 · 태그만 있는 줄은 사이에 끼어도 건너뛴다.
+#   ⚠ 옛한글 · 〔 〕 가 든 글은 건드리지 않는다. 줄머리 `·` 가 방점(제27항, 1299~1322행 `· 갈 〔刀〕` = ⠸⠂⠫⠂…, 1306행)일 수 있다.
+_MIDDOT_HEAD_RE = re.compile(r"^([ \t]*(?:<![^>]+>[ \t]*)*)[·∙][ \t]*(?=[^\s·∙•\x00-\x1f])")
+_BULLET_HEAD_RE = re.compile(r"[ \t]*(?:<![^>]+>[ \t]*)*[•○□△]")   # 제72항 글머리 기호 2880~2883(하위 글머리 꼴 2904~2906)
+_BANGJEOM_CTX_RE = re.compile("[\u1100-\u11ff\ua960-\ua97f\ud7b0-\ud7ff\u317f\u3181\u3186\u318d\u3014]")   # 옛한글 자모 · ㅿ ㆁ ㆆ · 아래아 · 〔
+_TAG_ONLY_LINE_RE = re.compile(r"[ \t]*(?:<![^>]+>[^<>\n]*<!/[^>]+>|<![^>]+>)(?:[ \t]*(?:<![^>]+>[^<>\n]*<!/[^>]+>|<![^>]+>))*[ \t]*")
+
+
+def _middot_bullets(text: str) -> str:
+    if ("·" not in text and "∙" not in text) or _BANGJEOM_CTX_RE.search(text):
+        return text
+    lines = text.split("\n")
+    body = [ln for ln in lines if ln.strip() and not _TAG_ONLY_LINE_RE.fullmatch(ln)]
+    many = sum(bool(_MIDDOT_HEAD_RE.match(ln)) for ln in body) > 1 or (len(body) == 2 and bool(_MIDDOT_HEAD_RE.match(body[1])))
+    head = True                                   # 첫 줄이거나 앞 줄이 글머리 줄
+    for i, ln in enumerate(lines):
+        if head or many:
+            lines[i] = _MIDDOT_HEAD_RE.sub(r"\1• ", ln, count=1)
+        if not _TAG_ONLY_LINE_RE.fullmatch(lines[i]):
+            head = bool(_BULLET_HEAD_RE.match(lines[i]))
+    return "\n".join(lines)
+
+
 _LINE_BULLET_MAP = {"◎": "⠸⠴", "▲": "⠸⠲"}
 _LINE_BULLET_RE = re.compile(r"(?m)^([◎▲])(?=[ \t]|$)")
 
@@ -1780,14 +1910,16 @@ _SUP_UNIT_RE = re.compile(
     rf"(?:(?<![A-Za-z]){_SUP_UNIT_LEFT}/(?:{_SUP_UNIT}|s²)"
     rf"|(?:(?<=[\d만억][^\S\n])|(?<=[\d만억(/])){_SUP_UNIT})"
     r"(?![A-Za-z0-9²³+\-=×÷<>^])")
-_MATH_SPAN_RE = re.compile(r"(<!수식>.*?<!/수식>|\$[^$\n]*\$)", re.S)
+# ⚠ 이름이 아래(_unwrap_token_punct)의 `_MATH_SPAN_RE` 와 같아 모듈 끝 정의가 이것을 덮었다. 그 꼴은 수식 속만 잡아 split 이
+#   `<!수식>` 태그를 떨궈, ² ³ 든 글의 수식 조각이 글 길로 갔다(`<!수식>dyn∙cm²<!/수식>` = ⠙⠽⠝⠸⠲⠀⠀⠉⠍…, #1978).
+_SUP_SKIP_RE = re.compile(r"(<!수식>.*?<!/수식>|\$[^$\n]*\$)", re.S)
 
 
 def _sup_units(text: str) -> str:
     """제69항 — 로마자 단위 위첨자를 `⠴…⠘⠼⠃` 한 구간 셀로(`_SUP_UNIT_RE` 주석). 수식 태그 · `$…$` 안은 둔다."""
     if "²" not in text and "³" not in text:
         return text
-    parts = _MATH_SPAN_RE.split(text)
+    parts = _SUP_SKIP_RE.split(text)
     return "".join(p if i % 2 else _SUP_UNIT_RE.sub(
         lambda m: "⠴" + square_unit_body(unicodedata.normalize("NFKC", m.group())), p) for i, p in enumerate(parts))
 _TILDE_RE = re.compile(r"[~∼〜]")
@@ -1949,6 +2081,13 @@ _QNUM_RE = re.compile(
     rf"^(\d)(?!{_QNUM_QUANTITY})(?!{_QNUM_COMPARE})(?!{_QNUM_CODE})(?!{_QNUM_MATH_TAG})(?=\s+(?![{_QNUM_NOT_BODY}])\S)")
 
 
+_MATH_HEAD_RE = re.compile(r"<!수식>(.*?)<!/수식>", re.DOTALL)
+# 앞 수가 띄어 쓴 빼기의 왼쪽 피연산자인 식(`9 − 3 = 6`). 등호 · 부등호와 그 뒤 피연산자까지 있을 때만이다.
+#   앞 수 뒤는 빈칸 하나여야 한다. 두 칸이나 탭 · 전각 빈칸은 번호와 본문을 벌린 것이다(`3  − 2x + 1 = 0`).
+#   `, ` 나 두 칸 뒤 피연산자를 넘은 등호는 뒤쪽 다른 식의 것이다(`1 − 3, 2 5, 3 x=5`). 자릿점 `1,000` 은 넘는다.
+_MINUS_EQ_RE = re.compile(r"\d [-−] (?:(?!, | {2}\w).)*[=<>≤≥≠]\s*\S")
+
+
 def _qnum_sub(text: str) -> str:
     """문항 번호 마침표(_QNUM_RE)를 붙이되, 번호 뒤 첫 토막이 **구분자 없는 평문 수식**이면 붙이지 않는다.
 
@@ -1966,10 +2105,19 @@ def _qnum_sub(text: str) -> str:
         eol = text.find("\n", m.end())
         eol = len(text) if eol < 0 else eol
         gap = re.match(r"[^\S\n]*", text[m.end():eol]).group()
-        # 번역기 안과 같은 차례(반응식 경계 → `$…$` → 평문 수식, `translate_tagged_text` 앞처리 · #1759 `_formula_view`).
-        #   차례를 어기면 같은 줄의 `$…$` 를 평문 탐지가 먼저 먹는다(`log $\\sqrt[3]{24}$`).
-        wrapped = inline_math.wrap(_normalize_inline_math(inline_math.chem_chains(text[m.end() + len(gap):eol])))
-        head = re.match(r"<!수식>(.*?)<!/수식>", wrapped, re.DOTALL)
+
+        def wrap(s: str) -> str:
+            # 번역기 안과 같은 차례(반응식 경계 → `$…$` → 평문 수식, `translate_tagged_text` 앞처리 · #1759 `_formula_view`).
+            #   차례를 어기면 같은 줄의 `$…$` 를 평문 탐지가 먼저 먹는다(`log $\\sqrt[3]{24}$`).
+            return inline_math.wrap(_normalize_inline_math(inline_math.chem_chains(s)))
+
+        # 줄 전체로 보면 앞 수까지 한 식인 꼴(`9 − 3 = 6`)은 번호가 아니다(#1973). 번호로 떼면 ⠼⠊⠀⠀⠔⠼⠉⠒⠒⠼⠋ 로 갈린다(「한국 점자
+        #   규정」 제45항 2052~2053행 ⠼⠊⠔⠼⠉⠒⠒⠼⠋). 등호가 없거나(`3 - 5쪽`) 뒤가 글이면(`1 - 가`) 종전대로 번호로 본다.
+        whole = _MATH_HEAD_RE.match(wrap(text[:eol]))
+        if whole and _MINUS_EQ_RE.match(whole.group(1)):
+            return text
+        wrapped = wrap(text[m.end() + len(gap):eol])
+        head = _MATH_HEAD_RE.match(wrapped)
         if head and not _chem_token(head.group(1)):
             return text[:m.end()] + gap + wrapped + text[eol:]
     return _QNUM_RE.sub(r"\1.", text)
@@ -2066,7 +2214,7 @@ def _apply_book_style(text: str, *, qnum_period: bool = True) -> str:
     text = _CIRCLED_RE.sub(
         lambda m: (_circled_braille(m.group()) if m.group() in _CIRCLED_PLAIN
                    else _CIRCLED[m.group()]), text)
-    text = _MARK_PAREN_RE.sub(_paren_repl, _HANJA_PAREN_LEAD_SPACE_RE.sub("", text))
+    text = _mark_paren_sub(text)
     # 이 단계는 이미 음수 판정(_NEG_NUM_RE) 뒤라 자리표시자를 유지할 이유가 없다 —
     # 여기서 만들어진 감쌈만 되돌린다(밖에서 온 것은 앞서 복원돼 no-op).
     text = _restore_wrap_hyphen(text)
@@ -2691,7 +2839,7 @@ _INLINE_SUB_HYPHEN_RE = re.compile(r"^-(?:[A-Za-z]+_\{?\d+\}?)+[A-Za-z]*-$")
 
 def _genotype_group(core: str) -> str | None:
     """홑 소문자 대립유전자가 낀 유전자형 묶음(`(Iᴬ, Iᴮ, i)`)은 글 괄호에 붙여 쓴다(원장 R-104 (나)). inline_math 는 유전자형만 든
-    묶음만 괄호를 떼어 주므로 이 꼴은 통째로 온다. gold 한 쪽도 글 괄호에 붙여 적는다."""
+    묶음만 괄호를 떼어 주므로 이 꼴은 통째로 온다. gold 생명과학 001 `(Iᴬ, Iᴮ, i)` = `8',i^,a" ,i^,b" i,0`."""
     m = re.fullmatch(r"\((.*)\)", core.strip())
     toks = [t.strip() for t in m.group(1).split(",")] if m else []
     if not any(is_genotype(t) for t in toks) or not all(is_genotype(t) or re.fullmatch("[a-z]", t) for t in toks):
@@ -3129,7 +3277,7 @@ def _translate_with_braillify(text: str, *, force_roman: bool = False,
             elif ((kind == "g" and prev_idx in open_tail and not pending_ws)
                   or (prev_kind == "g" and idx in close_head and not lead_ws)):
                 # 글 괄호 안 유전자형은 괄호에 붙인다(원장 R-104 (나)). 제54항(재추출 2406행) "여는 괄호 뒤, 닫는 괄호 앞은
-                #   붙여 쓴다" · gold 한 쪽: 글 괄호 + 두 칸 0.
+                #   붙여 쓴다" · gold 생명과학 001 `(XᵃXᵃ, XᵃY)` = ⠦⠄⠠⠠⠭⠘⠁⠭⠘⠁⠐⠀⠠⠠⠭⠘⠁⠽⠠⠴ · 글 괄호 + 두 칸 0.
                 pass
             elif prev_kind in ("f", "g") and idx in leader_head:
                 # 식 뒤 줄임표 + 번호(`$a+b=2$ …… ㉠`)는 한 칸 — 「한국 점자 규정」 수학 제6항 예(재추출 3109행)
@@ -3240,17 +3388,27 @@ _SPECIAL_MAP.update(_LEGACY_GLYPH_MAP)   # sanitize 경로(다른 호출자)에�
 #   2027 gold 생명과학 p0032·p0127 `㈀+㈁>6` = ⠦⠄⠿⠁⠠⠴⠢⠦⠄⠿⠒⠠⠴…(소괄호 + 자음 낱자표, 제49항·제8항).
 _SPECIAL_MAP.update({chr(0x3200 + i): f"({c})" for i, c in enumerate("ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ")})
 _SPECIAL_MAP.update({chr(0x320E + i): f"({c})" for i, c in enumerate("가나다라마바사아자차카타파하")})
-#   ㈜·㈝·㈞(U+321C~U+321E)는 위 음절 범위(~U+321B) 바로 뒤라 표가 한 칸 모자라, 글자 빠짐 표시
-#   ⣿ 로만 나가고 글자가 사라졌다. 점형 근거는 제49항(소괄호)과 제8항(단독 자모)이고, 괄호 한글을
-#   소괄호+글자로 푸는 것 자체는 제64항(동그라미·네모) 유추다 — ㈎·㈀ 와 같은 처방이다.
+#   ㈜·㈝·㈞(U+321C~U+321E)는 위 음절 범위(~U+321B) 바로 뒤라 표가 한 칸 모자랐다. 2026-12-31 실측:
+#   국립국어원 병렬 말뭉치에서 ㈜ 하나가 15,509칸 어긋났고 전부 ⣿(글자 빠짐)으로 나갔다. 정답은 「(주)」다.
 _SPECIAL_MAP.update({"㈜": "(주)", "㈝": "(오전)", "㈞": "(오후)"})
 # 가운뎃점 변종 ・(U+30FB)은 같은 글자의 다른 코드포인트다. 기호표가 아니라 여기서 ·(U+00B7)로
 #   돌린다 — 기호표에 넣으면 글 길에서는 ⠐⠆ 로 맞지만 수식 길이 곱셈점 ⠐ 와 갈린다(`$a・b$`).
-_SPECIAL_MAP["\u30fb"] = "\u00b7"
+_SPECIAL_MAP["・"] = "·"
+
+
+# ★ #1986 — 진짜 홑화살괄호로 쓴 ‹ › 짝(U+2039 · U+203A)은 위첨자 흔적이 아니다. 종전에는 `‹제목›` 이 ³제목⁴ 로
+#   나갔다(val 1쪽). 흔적 ‹ › 는 늘 첨자 자리(로마자 · 숫자 · 닫는 괄호 바로 뒤, `a‹ ` · `x› ` · `(3x+1)›`)라, 그 자리가
+#   아닌 ‹ 로 열고 같은 줄에서 › 로 닫는 짝만 홑화살괄호 〈 〉 로 둔다(「한국 점자 규정」 제49항 표, 재추출 2184~2193행
+#   〈 = ⠐⠶ · 〉 = ⠶⠂). 그 쪽 gold 도 ⠐⠶ … ⠶⠂ 다. d3 구판 · 2027 dev · val 의 흔적 ‹ 12 · › 5 자리는 그대로 바뀐다.
+#   여는 ‹ 앞은 **허용 목록**이다: 줄머리 · 빈칸 · 한글 · 여는 문장 부호 · 태그 닫힘 >(`<!상자2>‹…›`, d8c 같은 쪽). 그리스 문자 · 절댓값 · 첨자 뒤 흔적(`α‹=8, β›=16` ·
+#   `|a|‹` · `x²‹y›`)은 막을 글자를 늘어놓아서는 다 못 막는다. ‹ 바로 뒤가 빈칸이면 괄호가 아니다.
+#   ponytail: 빈칸 · 한글 뒤 흔적 ‹(³) 와 같은 줄 흔적 ›(⁴) 가 짝처럼 놓이면 괄호로 잘못 본다(실측 0).
+_GUILLEMET_PAIR_RE = re.compile(r"(?:^|(?<=[\s가-힣ㄱ-ㆎ(\[{「『‘“〈《>]))‹(?=[^\s‹›])([^‹›\n]*)›", re.M)
 
 
 def _restore_legacy_glyphs(s: str) -> str:
     """오디코딩 글리프를 원래 문자로. 수식 라우팅 전에 돌려야 제곱이 ⠣로 나간다."""
+    s = _GUILLEMET_PAIR_RE.sub(r"〈\1〉", s)
     return _LEGACY_GLYPH_RE.sub(lambda m: _LEGACY_GLYPH_MAP[m.group()], s)
 
 
@@ -3276,6 +3434,30 @@ def _restore_legacy_glyphs(s: str) -> str:
 #     (정체 미확정, `_HANCOM_UNKNOWN_RE` 대표 지시), 스페인어·포르투갈어 낱말도 보호한다.
 _BROKEN_SUBSCRIPT_MAP = {"¡": "₁", "™": "₂", "£": "₃", "¢": "₄", "§": "₆", "Á": "₁", "ª": "₂"}
 _BROKEN_SUBSCRIPT_RE = re.compile(r"([A-Za-z])((?:[¡™£¢§]|[Áª](?![A-Za-z]))+)")
+# ★ #1986 — 여섯 글리프 가운데 ™ 만 진짜 글자(상표 기호)와 자주 겹친다. 종전 가드(앞이 라틴 글자인 소문자만 제외)는 대문자
+#   낱말 뒤 상표 기호를 못 지켜 `SAMSUNG™` 이 SAMSUNG₂ 로 나갔다. ™ 는 상표 기호 ⠘⠞ 이고 로마자표 · 종료표로 적는다(「한국 점자
+#   규정」 제71항 표 재추출 2830 · 2832 · 2834행, [다만] 2857~2858행). 그래서 ™ 는 앞 글자열이 **변수 한 글자**(t₂ · F₂)이거나
+#   첨자가 붙는 **마지막 원자가 원소 기호**(CO₂ · FADH₂ · NADPH₂ · pO₂ · pCO₂, `_sub_atom`)일 때만 첨자로 본다. 앞 글자열
+#   전체를 보면 원소가 아닌 글자를 품은 운반체 이름(FAD · NADP · Q)과 분압 표기(p)가 상표로 뒤집혔다. d3 구판 · 2027 dev · val
+#   경계의 흔적 ™ 67 자리가 모두 이 조건 안이다(같은 글의 다른 첨자 흔적 ¡ £ ¢ § 를 신호로 쓰던 갈래는 뺐다. 진짜 £100 · §3 에도
+#   켜지고 줄마다 점역하는 길에서 줄마다 갈렸다).
+#   ponytail: 원소 기호로 끝나는 상표(`SONY™` · `BTS™`)는 여전히 첨자로 본다. 글꼴 이름이 엔진까지 오면 그것으로 가른다.
+_FORMULA_TOKEN_RE = re.compile(r"[A-Z][a-z]?")
+_LAST_ATOM_RE = re.compile(r"[A-Z][a-z]?$")
+
+
+def _sub_atom(run: str) -> bool:
+    """™ 첨자가 붙을 앞 글자열인가: 변수 한 글자이거나 마지막 원자가 원소 기호(+ Rh)."""
+    atom = _LAST_ATOM_RE.search(run)
+    return len(run) == 1 or bool(atom) and (atom.group() in _kor_math_rules._CHEM_TOKENS or atom.group() == "Rh")
+
+
+def _formula_base(run: str) -> bool:
+    """첨자 흔적이 붙을 수 있는 앞 글자열인가: 변수 한 글자이거나 원소 기호(+ Hb · Rh)로만 이뤄진 이음."""
+    if len(run) == 1:
+        return True
+    toks = _FORMULA_TOKEN_RE.findall(run)
+    return "".join(toks) == run and all(t in _kor_math_rules._CHEM_TOKENS or t == "Rh" for t in toks)
 
 
 def _restore_broken_subscripts(s: str) -> str:
@@ -3285,6 +3467,8 @@ def _restore_broken_subscripts(s: str) -> str:
         # 소문자 변수가 단어 일부(앞이 라틴 글자)면 상표 ™ 등일 수 있어 건드리지 않는다.
         prev = s[m.start(1) - 1] if m.start(1) > 0 else ""
         if letter.islower() and prev.isascii() and prev.isalpha():
+            return m.group(0)
+        if "™" in run and not _sub_atom(_LETTERS_TAIL_RE.search(s, 0, m.end(1)).group()):
             return m.group(0)
         return letter + "".join(_BROKEN_SUBSCRIPT_MAP[g] for g in run)
 
@@ -3321,11 +3505,25 @@ _LETTERS_TAIL_RE = re.compile(r"[A-Za-z]+$")
 _SYMBOL_CASE_RE = re.compile(r"(?:[A-Z][a-z]?)+")
 
 
+# ★ #1986 — 붙여 쓴 진짜 플러스마이너스(`a±b` · `x±2`)가 a⁺b 로 나갔다(띄어 쓴 `a ± b` 는 위 정규식에 안 걸린다). 흔적 ±
+#   는 원소 · 변수 끝에 붙고 뒤가 빈칸 · 한글 · 문장 부호 · 대문자 · 여는 괄호다(`K±(B)` · `H±H`). 그래서 뒤가 소문자 · 숫자 ·
+#   √ · 그리스 문자면 ± 그대로 둔다(d3 구판 · 2027 dev · val 흔적 ± 전수에 이 꼴 0, `x±α`).
+#   ponytail: 대문자 · 여는 괄호 피연산자(`A±B` · `a±(b+c)`)는 흔적(`K±(B)` · `H±H`)과 꼴이 같아 위첨자 + 로 남는다.
+#   — 는 앞 글자열이 원소 기호(+ Hb · Rh) 이음일 때만 바꾼다(`_formula_base`). 대문자 낱말 뒤 줄표(`BTS—그룹`)가 위첨자 −
+#   로 나갔다. 줄표는 ⠤⠤ 다(제49항 표 2194 · 2198 · 2202행).
+#   ponytail: 원소 기호로만 된 약어(`SNS—` · `BBC—` · `NHK—`)는 여전히 위첨자 − 로 본다(™ 의 `SONY™` 와 같은 한계).
+_OPERAND_HEAD_RE = re.compile(r"[a-z0-9√α-ωΑ-Ω]")
+
+
 def _restore_ion_signs(s: str) -> str:
     """깨진 이온 전하 부호를 위첨자 +/− 로. 수식 라우팅보다 먼저."""
     def _rep(m: re.Match) -> str:
-        if m.group(2) == "—" and (s[m.end():m.end() + 1].isascii() and s[m.end():m.end() + 1].isalpha()
-                                  or not _SYMBOL_CASE_RE.fullmatch(_LETTERS_TAIL_RE.search(s, 0, m.start()).group())):
+        nxt = s[m.end():m.end() + 1]
+        if m.group(2) == "±" and _OPERAND_HEAD_RE.match(nxt):
+            return m.group()
+        tail = _LETTERS_TAIL_RE.search(s, 0, m.start()).group()
+        if m.group(2) == "—" and (nxt.isascii() and nxt.isalpha()
+                                  or not (_SYMBOL_CASE_RE.fullmatch(tail) and _formula_base(tail))):
             return m.group()
         return m.group(1) + _ION_SIGN_MAP[m.group(2)]
     return _ION_SIGN_RE.sub(_rep, s)
@@ -3469,12 +3667,22 @@ _PUA_TO_TEXT = {
 #   TJO → sin · DPT → cos · UBO → tan   (T+31='s' · J+31='i' · O+31='n')
 # ⚠ 시프트를 통째로 걸면 멀쩡한 대문자 낱말이 다 깨진다. **아는 토막만** 되살린다
 #   (eval 실측 18건/3쪽 — 001/body 0038·0089 · 009/body 0038 계열).
+# ★ #1986 — 함수 이름 흔적 바로 뒤에는 한컴 가는 띄움(백틱 · U+2009)이 온다(d8c 2027 dev · val 경계 TJO 38 · DPT 26 · UBO 16
+#   자리 전부). 점역 길에서는 백틱이 수식 태그(`<!수식>`)로 먼저 바뀌어 온다. 그 셋 바로 뒤, 그리고 빈칸 뒤 인수가 수식 꼴
+#   (로마자 한 글자 · 수 + 로마자 한 글자, 뒤에 로마자 · 한글이 안 붙음: `TJO x` · `DPT 2x`)일 때만 되살린다. 나머지(`DPT 백신` ·
+#   `DPT(디프테리아…)` · `DPT 3차` · `DPT vaccine`)는 진짜 약어라 원본대로 둔다. 종전에는 점자와 **묵자 초안 둘 다** cos 로
+#   바뀌었다(자료 지침 267행 원본대로). 위 경계 · d3 구판 흔적 자리는 빈칸 갈래를 좁혀도 하나도 안 바뀐다.
 _HANCOM_FN = {"TJO": "sin", "DPT": "cos", "UBO": "tan"}
-_HANCOM_FN_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(_HANCOM_FN) + r")(?![A-Za-z])")
+_HANCOM_FN_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(_HANCOM_FN) + r")"
+                           r"(?=[`\u2009]|<!수식>| (?:[0-9]*[A-Za-z])(?![A-Za-z가-힣]))")
 # Latin-1 모지바케 — 문맥으로 확정된 것만 되살린다.
 #   É 는 `2p-a<xÉ2p`(= 2π-α < x ≤ 2π) 로 ≤ 가 거의 확실하다(eval 24건).
+#   ★ #1986 — 숫자와 맞닿은 É 만(`xÉ2p` · `0É`). 로마자 낱말 속 É(`CAFÉ` → CAF≤)는 진짜 글자다. 낱말 끝 É 뒤 보통 빈칸 +
+#     숫자(`CAFÉ 2호점`)도 진짜 글자라, 빈칸을 건너 숫자를 보는 것은 앞이 로마자가 아닐 때만이다(`3 É x` · `É 1`).
+#     ponytail: 숫자 없이 `aÉb` 꼴로 온 흔적은 못 되살린다(실측 0). 글꼴 이름이 엔진까지 오면 그것으로 가른다.
 #   ⚠ Û·Á·Ñ·Ú 는 **정체를 모른다. 추정으로 넣지 않는다**(대표 지시). 로그만 남긴다.
 _HANCOM_LATIN1 = {"É": "≤"}
+_HANCOM_LE_RE = re.compile(r"(?<=[0-9])É|(?<=[0-9][`\u2009 ])É|É(?=[`\u2009]?[0-9])|(?<![A-Za-zÀ-ÿ])É(?= [0-9])")
 _HANCOM_UNKNOWN_RE = re.compile(r"[ÛÁÑÚ]")
 
 
@@ -3636,6 +3844,27 @@ def _hanja_droppable(ch: str) -> bool:
         return True
 
 
+# ★ #1986 — braillify 2.0.1 이 점형을 내는 한자는 CJK 전 범위에서 23자뿐이고, 그 표는 「한국 점자 규정」 옛글 예문
+#   (제19~27항, 재추출 1002 · 1186 · 1304행 `君군ㄷ字ᄍᆞᆼ` · `狄人ㅅ 서리예` · `· 갈 〔 刀 〕` …)의 독음 조각이다. 그중 9자(位侵君子後火烽石雪)는
+#   현대 음과 같은 셀이라 자료 지침 1427행(음을 한글로)에 맞고, 아래 14자는 현대 글에서 엉뚱한 셀이다(`文` → ⠸⠂ ·
+#   `人` → ⠸⠄ · `中` → ⠊⠩ 듀). 이 14자는 다른 한자처럼 단독 한자 길(⣿ + R17)로 보낸다. 옛 자모 줄과 사잇소리 낱자 앞
+#   한자 이음(`狄人ㅅ`)은 규정 예문 꼴이라 braillify 에 그대로 맡긴다. braillify 판을 올리면 `test_silent_glyph_1986.py` 가 표를 다시 잰다.
+#   홀로 선 人(앞뒤에 한자 · 한글 음절이 없다)은 dev · val 경계 실측 대부분이 자음 ㅅ 을 잘못 읽은 추출 잡음이다(표 칸, 자모를
+#   늘어놓은 자리, E44 dev 004 두 자리). 그래서 홀로 선 人 은 단독 자모 ㅅ 으로 읽어 「한국 점자 규정」 제8항(재추출 474~475행,
+#   온표 ⠿ + 받침 꼴)대로 ⠿⠄ 로 적는다. gold 도 그 자리를 ⠿⠄ 로 적는다. 점자만 바꾸고 묵자 초안은 원본 글자 그대로다.
+#   ponytail: 진짜로 홀로 쓴 人 도 ⠿⠄ 로 나간다. 추출 쪽에서 ㅅ 을 되살리면 이 예외를 뺀다.
+_HANJA_ODD_CELLS = frozenset("中人刀字孟文斗榮洪狄禽舟虛轉")
+# 사잇소리 낱자는 자음만(U+3165~3186 옛 자음까지). 아래아 ㆍ(U+318D)는 가운뎃점 대용 조판이라(`中ㆍ高等學校`, `_normalize_araea_middot`)
+#   받지 않는다.
+_SAISORI_RUN_RE = re.compile(r"[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]+(?=[\u3131-\u314E\u3165-\u3186])")
+_HANJA_OR_SYL_RE = re.compile(r"[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uAC00-\uD7A3]")
+
+
+def _odd_cell_site(text: str, i: int) -> bool:
+    """braillify 엉뚱한 셀 한자 자리인가. 홀로 선 人 은 자음 ㅅ 흔적이라 뺀다(위 주석, `_lone_jamo_sites`)."""
+    return text[i] != "人" or any(_HANJA_OR_SYL_RE.match(text[j]) for j in (i - 1, i + 1) if 0 <= j < len(text))
+
+
 def dropped_hanja(text: str) -> collections.Counter:
     """점역에서 조용히 빠질 한자를 글자별로 센다(R17). 병기 괄호는 `_paren_repl` 처럼 먼저 걷는다."""
     return collections.Counter(text[i] for i in _hanja_sites(text))
@@ -3648,6 +3877,14 @@ def _hanja_sites(text: str) -> list[int]:
     - 옛한글 자모가 든 줄의 한자: 옛 문헌 인용은 한자 뒤에 독음을 붙여 적고 점자는 독음만 적는다(「한국 점자 규정」 제25항 예
       `轉ᄃᆑᆫ輪륜王ᅌᅪᇰ` · `榮ᅌᆑᇰ養야ᇰ` · `砌 기슭섬 ᄎᆒ`, 재추출 1272~1277행). 종전엔 이 한자도 R17 로 셌다.
     """
+    skip, saisori = _hanja_skip(text)
+    return [i for i, ch in enumerate(text)
+            if i not in skip and _HANJA_CHAR_RE.match(ch)
+            and (_hanja_droppable(ch) or (ch in _HANJA_ODD_CELLS and i not in saisori and _odd_cell_site(text, i)))]
+
+
+def _hanja_skip(text: str) -> tuple[set[int], set[int]]:
+    """한자 자리 판정에서 뺄 자리(병기 괄호 · 옛한글 줄)와 사잇소리 낱자 앞 한자 이음 자리."""
     paren = {i for m in _MARK_PAREN_RE.finditer(text) if _HANJA_ONLY_RE.match(m.group(1))
              for i in range(m.start(), m.end())}
     old, pos = set(), 0
@@ -3655,8 +3892,16 @@ def _hanja_sites(text: str) -> list[int]:
         if _JAMO_RUN_RE.search(line):
             old.update(range(pos, pos + len(line)))
         pos += len(line) + 1
-    return [i for i, ch in enumerate(text)
-            if i not in paren and i not in old and _HANJA_CHAR_RE.match(ch) and _hanja_droppable(ch)]
+    return paren | old, {i for m in _SAISORI_RUN_RE.finditer(text) for i in range(m.start(), m.end())}
+
+
+def _lone_jamo_sites(text: str) -> set[int]:
+    """단독 자모 ㅅ 으로 읽을 홀로 선 人 자리(`_HANJA_ODD_CELLS` 위 주석). 한자 자리 판정에서 빠지는 자리와 짝이다."""
+    if "人" not in text:
+        return set()
+    skip, saisori = _hanja_skip(text)
+    return {i for i, ch in enumerate(text)
+            if ch == "人" and i not in skip and i not in saisori and not _odd_cell_site(text, i)}
 
 
 # ── 폴백이 지운 그 밖의 글자(#1559) ────────────────────────────────────────────────────
@@ -3725,9 +3970,12 @@ def _mark_drop_sites(text: str) -> str:
         if empty:
             covered = _covered_chars(text)
             sites.update(i for i in empty if text[i] not in covered)
+        jamo = _lone_jamo_sites(text)
     finally:
         _DROP_STATE.reset(token)
-    return "".join(_DROP_MARK if i in sites else ch for i, ch in enumerate(text)) if sites else text
+    if not (sites or jamo):
+        return text
+    return "".join(_DROP_MARK if i in sites else "ㅅ" if i in jamo else ch for i, ch in enumerate(text))
 
 
 def dropped_latex(text: str) -> collections.Counter:
@@ -3819,9 +4067,7 @@ def _decode_hancom_math(text: str) -> str:
     """한컴 수식 글꼴이 남긴 흔적을 **아는 것만** 되살린다. 모르는 것은 로그로 남긴다."""
     if _HANCOM_FN_RE.search(text):
         text = _HANCOM_FN_RE.sub(lambda m: _HANCOM_FN[m.group(1)], text)
-    for _src, _dst in _HANCOM_LATIN1.items():
-        if _src in text:
-            text = text.replace(_src, _dst)
+    text = _HANCOM_LE_RE.sub(lambda m: _HANCOM_LATIN1[m.group()], text)
     unknown = _HANCOM_UNKNOWN_RE.findall(text)
     if unknown:
         # 정체를 모르는 자리는 **그대로 두고** 무슨 글자였는지만 남긴다 — 추정 치환은 안 한다.
@@ -3901,7 +4147,15 @@ def sanitize_for_braille(text: str) -> str:
     text = _decode_hancom_math(text)          # 한컴 수식 글꼴 흔적(아는 것만)
     text = _strip_nonbraillable(text)      # 제로폭·조합 문자·괄호 숫자(C033)
     text = _BRAILLIFY_HOSTILE_RE.sub(_sanitize_repl, text)
+    if "∘" in text:
+        text = _SUP_SKIP_RE.sub(lambda m: _MATH_CIRC_RE.sub(r"\\circ ", m.group()), text)
     return _normalize_special(_normalize_big_circle(text))
+
+
+# 수식 안 ∘ 는 흰 불릿이 아니라 일반연산 · 합성 · 각도 기호다(「수학 점자」 제15항 5호 재추출 3498~3499행 `a∘e` = ⠁⠀⠸⠴⠀⠑,
+#   제45항 3795~3796행 `(g∘f)` = ⠦⠛⠸⠴⠋⠴). `_SPECIAL_MAP` 의 ∘ → ·(흰 불릿류)가 수식 태그 · `$…$` 안에도 걸려 곱셈점 ⠐ 으로
+#   나갔다(#1978). 위첨자 자리(각도 `30^∘`)와 피연산자 앞 자리만 `\circ` 명령으로 돌려 convert_latex 의 같은 규칙에 태운다.
+_MATH_CIRC_RE = re.compile(r"(?<=\^)∘|∘(?=[ \t]*[A-Za-z0-9(\\])")
 
 
 # 변형 글자(é · ñ · æ …)도 낱말 글자다 — 런이 끊기면 그 글자만 braillify 로 가서 표시 없이 바뀌거나 빠졌다(통일영어점자 4.2).
@@ -3928,6 +4182,14 @@ _ART33_SAME_PUNCT = ".?!…"
 # 같은 부호가 문자표에서 먼저 점자로 바뀐 꼴(쌍점 ⠐⠂ · 쌍반점 ⠰⠆ · 줄표 ⠤⠤) + 뒤따르는 한글(#917).
 # 제34항 — 닫는 부호(점자로 바뀐 꼴)와 그 여는 짝: ’ ‘ · ) ( · ] [
 _ART34_PAIRS = (("⠴⠄", "⠠⠦"), ("⠠⠴", "⠦⠄"), ("⠰⠴", "⠦⠆"))
+# 원장 R-125 — 로마자 바로 뒤 여는 소괄호 · 대괄호(문자표가 먼저 바꾼 점형). 그 앞에는 종료표를 적지 않는다.
+#   소괄호는 제46항 예문(재추출 2071~2073행)이 근거다. 대괄호는 조항이 없어 gold 를 따른다 — 2027 dev · val
+#   (홀드아웃 뺌) 바로 붙은 자리 7 : 0 · 병렬 말뭉치 7 : 0 · 반례 0. 빈칸이 끼면 적는다(제10항 예문 523행)
+#   — 셀이 아니라 **바로 붙었는지**로 가른다. 중괄호 · 여는 따옴표는 바로 붙은 실물이 안 나와 그대로 둔다.
+#   `_OPEN_BRACKET_RE`(393행)가 구간 다시 열기에서 묶어 쓰는 두 셀과 같다.
+_NO_TERM_OPEN_CELLS = (_OPEN_PAREN_CELL, "⠦⠆")
+# 로마자 낱말 + ™ 뒤에 종료표를 안 적는 뒤따름(#1986, `_split_english`). 닫는 부호는 문자표가 먼저 바꾼 점형(’ ” ) ])으로 온다.
+_TM_NO_TERM = (*"0123456789,:;.?!…―", "⠤⠤", "⠴⠄", "⠘⠴", "⠠⠴", "⠰⠴", *_NO_TERM_OPEN_CELLS)
 _ART33_FOLLOW_RE = re.compile(r"(?:⠐⠂|⠰⠆|⠤⠤)[ \t⠀]*[가-힣]")
 
 # 영어 1급 한글 없는 줄의 구간 끊김 — 줄바꿈·한글, 그리고 두 칸 이상 띄움(항목 구분) 뒤가 로마자가 아닐 때.
@@ -4003,17 +4265,20 @@ def _hold_eng_line(ln: str) -> str:
     return _ENG_BRACKET_RE.sub(_eng_bracket_repl, _ENG_DASH_RE.sub("\x14", ln))
 
 
-# C-165 A-2(#1229) — 영어 산문 줄의 홑 낱자 보기 표지 `(a)` `(b)` 는 gold 관행 EBAE 괄호 ⠶ … ⠶ 로 적는다.
-#   gold 영어책 한글 없는 줄 표지 903곳 중 로마자표 ~ 종료표 구간 안 90 · 밖 807(앞에 한글, 그 뒤 로마자표 없음 784 ·
-#   괄호 안쪽 로마자표 23) · 판정 불가 6(`temp/n46/e9/label_span.py`) — 구간 밖이 다수라 제32항(재추출 1650~1651행) 밖으로
-#   보고 관행을 따른다(pm 10-08 18:5x 판정표 (나)). 꼴은 EBAE ⠶ 801(6권) · 한글 소괄호 92(85 가 HS-REF-T26-013 한 권).
-#   낱자가 a · i · o 가 아니면 통일영어점자 1급 기호 ⠰ 를 붙인다(그 셋은 영어에서 낱말이라 약자로 읽힐 일이 없다 · 나머지는 단어 약자 but · can … 과 같은 셀) — gold `(b)` = ⠶⠰⠃⠶ 286 · `(c)` = ⠶⠰⠉⠶ 111 · `(a)` = ⠶⠁⠶ 281.
+# C-165 — 영어 산문 줄의 홑 낱자 괄호 `(a)` `(b)` `(M)` 은 자리와 상관없이 통일영어점자 소괄호 ⠐⠣ … ⠐⠜ 다
+#   (제32항 재추출 1650~1651행 · 예 1664~1666행. 2026-12-27 대표 결정 E2 로 종전 A-2(#1229) 를 뒤집었다).
+#   종전 A-2 의 근거 「한글 없는 줄 표지 903곳 중 구간 밖 807」 은 해석 오류였다 — 그 807 가운데 784 는 제29항
+#   [다만](1507행)으로 로마자표를 생략한 영어 문단 안이라 구간 밖이 아니다. 옛 꼴 ⠶ 은 통일영어점자가 쓰지
+#   않는 괄호다(UEB 1.3.3, 961~963행). 2027 dev · val gold 에 진짜 옛 꼴 표지는 0곳이다.
+#   실측(2026-12-27, `read_gold` 전수): val 권 EBS-E26-008 gold 의 홑 낱자 괄호 **44곳**(`(M)` 20 · `(W)` 24,
+#   전부 body) 이 모두 이 꼴이다 — 점자 줄머리 12 · 줄 가운데 32 로 자리를 안 가린다. 추출 뒤 요소 글에서는
+#   화자 줄이 한 줄로 합쳐져(8요소 · 표지 36곳) 줄머리 표지가 0곳이라, dev · val 전수 대조(요소 1,122개)에서
+#   이 고침의 바뀜은 0 이다. 줄머리 쪽은 지어낸 여러 줄 입력으로만 닿는다(시험 `test_eng_label_paren_2028.py`).
+#   낱자가 a · i · o 가 아니면 통일영어점자 1급 기호 ⠰ 를 붙인다 — 제32항 예(1665~1666행)가 `(a)` = `"<a">` · `(e)` =
+#   `"<;e">` · `(i)` = `"<i">` · `(o)` = `"<o">` · `(u)` = `"<;u">` 로 그 셋만 뺐다. 나머지는 단어 약자(but · can …)와 같은 셀이라
+#   1급 기호로 막는다(UEB 5.7.1, 2712~2713행 · 예 2726~2727행 `Sections (h) and (i).` = `"<;h"> & "<i">`).
+#   대문자는 대문자 기호표 ⠠ 를 1급 기호 뒤에 적는다(제28항 표 1335~1336행 `A` = `,a` · [붙임] 1480행 · UEB 2.6.2 예 1384행 `N` = `;,n`).
 #   숫자 표지 `(1)` 은 gold 가 한글 소괄호(87)라 종전대로다.
-#   #1698 — 줄 가운데 홑 대문자 괄호(화자 표시 `… this time. (W)` · `Pinenut Park (W) → this`)는 표지가 아니라 영어 산문
-#   구간 안 글이다. 제32항 예(1664~1666행 `0"<a">1`"<;e">1`)대로 통일영어점자 괄호 ⠐⠣ ⠐⠜ 다. 2027 gold EBS-E26-008 영어 줄
-#   홑 낱자 괄호 42 곳이 모두 이 꼴이고(`"<;,m">` · `"<;,w">`) EBAE ⠶ 는 0 이다. 소문자 표지(`his home (b) the old one`,
-#   구판 gold ⠶⠰⠃⠶ 286)와 줄머리 보기 표지는 2027 gold 근거가 없어 위 관행 그대로 둔다(규정만 보면 이들도 ⠐⠣ ⠐⠜ 다).
-_EBAE_PAREN = "⠶"
 
 
 def _eng_bracket_repl(m: re.Match) -> str:
@@ -4021,11 +4286,7 @@ def _eng_bracket_repl(m: re.Match) -> str:
     if len(tok) == 1:
         return _ENG_BRACKET_HOLD[tok]
     if tok[0] == "(" and tok[1].isalpha():
-        ch = tok[1]
-        body = ("" if ch.lower() in "aio" else "⠰") + eng_braille.translate(ch)
-        if ch.isupper() and m.string[:m.start()].strip():
-            return "⠐⠣" + body + "⠐⠜"
-        return _EBAE_PAREN + body + _EBAE_PAREN
+        return _ueb_letter_paren(tok[1])
     return tok
 
 
@@ -4088,12 +4349,49 @@ def _hold_eng_punct(text: str) -> str:
 
     def hold(ln: str) -> str:
         if _HANGUL_SYL_RE.search(_RESIDUAL_BANG_TAG_RE.sub("", ln)):
-            return ln
+            return _ROMAN_PAREN_RE.sub(_roman_paren_repl, ln)   # 로마자에 바로 붙은 괄호만 맡긴다(#2082)
         n = len(_ENG_PROSE_WORD_RE.findall(ln))
         if n >= 2 or ENGLISH_GRADE1.get():
             return _hold_eng_line(ln)
         return _hold_eng_word_dash(ln) if n == 1 else ln
     return "\n".join(hold(ln) for ln in lines)
+
+
+# ★ 로마자에 바로 붙은 괄호(#2082 · **원장 R-134**) — 한글이 든 줄에서도 통일영어점자 소괄호 ⠐⠣ … ⠐⠜ 로 적고
+#   로마자 구간을 잇는다. 원장 R-128(한글 문장 속 괄호 안 로마자를 한글 점자로 적는가 통일영어 점자로 적는가, 대기 · ❓)
+#   의 **부분집합**이고, R-101(로마자 구간 안쪽 괄호의 종료표)과도 겹친다. 아래 「좁힌 자리」 넷은 규정 근거가 없는
+#   순수 휴리스틱이라 점역사 자문 대상이다 — 자세한 것은 `docs/analysis/규정-관행_대조원장.md` R-134.
+#   근거 「한국 점자 규정」 제32항(재추출 1650~1651행) "로마자표와 로마자 종료표 사이의 표기는 「통일영어점자 규정」에
+#   따라 적는다" + 예(1664~1666행) `모음에는 (a), (e), (i), (o), (u)가 있다.` = `0"<a">1`"<;e">1`"<i">1`"<o">1`"<;u">4$`.
+#   그 예는 여는 괄호가 **한글 바로 뒤**인데도 로마자표를 괄호 앞에 두고 괄호를 통일영어점자 꼴로 적었다. 즉 로마자에
+#   닿은 괄호는 구간 안이고, 구간은 괄호를 넘어 이어지며 종료표는 닫는 괄호 **뒤**에 온다(`"<;u">4` = ⠐⠜⠲).
+#   제33항(1667~1669행)과 [다만](1682~1684행)이 종료표를 생략하는 부호를 열거하는데 괄호는 거기 없다.
+#   ⚠ 좁힌 자리(넓히지 말 것):
+#   · 괄호 안에 한글이 들면 한글 괄호다 — 제46항 예문(2071~2073행) `체중(kg)` = `;n.m78'0kg,0` ·
+#     `BMI(체질량 지수)` = `0,,bmi8';n.o1">7`. 안이 로마자·숫자뿐일 때만 맡긴다.
+#   · 안이 한 글자면(`f(x)` · `P(A)` · `n(B)`) 수식 함수·확률과 못 가르므로 맡기지 않는다. 두 글자는 대문자가
+#     있을 때만(`E1(A+)`는 맡기고 `f(x1)`는 안 맡긴다).
+#   · 머리가 **한 글자 로마자**이고 안쪽이 대문자 두세 글자뿐이면 수식 함수 · 확률 · 집합 표기로 보아 뺀다
+#     (`P(AB)` · `n(AB)` · `f(AB)` · `g(AB)`). 위 한 글자 가드가 `P(A)` 만 막아 `P(AB)` 가 새던 자리다.
+#     수식 괄호는 한글 괄호로 적는다(제46항 예문 2071~2074행과 같은 쪽).
+#     ⚠ 보기만 보고 오해하지 말 것 — **말뭉치 실측 10자리는 전부 약어 라벨이고 확률 · 함수 · 집합은 0건이다**
+#       (`A(OUT)` · `B(IN)` · `M(MTS)` · `B(UVB)` · `A(UVA)` 꼴). 말뭉치 기준으로 이 가드는 55칸 손해 ·
+#       완전일치 3건 손실이다. 그래도 두는 까닭은 **확률 표기 축이 어느 자료로도 검증이 안 되기 때문**이다
+#       (교과서 정답본 노출 0건 · 확률과 통계 교재는 홀드아웃). 검증 불가 축에 동작을 안 넣는 쪽을 택했다.
+#       `A(OUT)`(약어 라벨)과 `P(AB)`(확률)은 머리 한 글자 + 대문자 두세 글자로 형태가 같아 기계로 못 가른다.
+#       점역사 자문 항목이다(원장 R-134).
+_ROMAN_PAREN_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z0-9][A-Za-z0-9.&'-]*)\(([A-Za-z][A-Za-z0-9 .,'&/+-]*)\)")
+
+
+def _roman_paren_repl(m: "re.Match") -> str:
+    head, ins = m.group(1), m.group(2)
+    if not (_ENG_WORD_RE.search(head) and _ENG_WORD_RE.search(ins)):
+        return m.group(0)                       # 앞이나 안에 로마자가 없으면 로마자 구간이 아니다
+    if len(ins) < 2 or (len(ins) < 3 and not any(c.isupper() for c in ins)):
+        return m.group(0)
+    if len(head) == 1 and head.isalpha() and len(ins) <= 3 and ins.isalpha() and ins.isupper():
+        return m.group(0)                       # `P(AB)` · `n(AB)` · `f(AB)` — 수식 함수 · 확률 · 집합(원장 R-134)
+    return head + "\x10" + ins + "\x11"
 
 
 def _hold_eng_word_dash(ln: str) -> str:
@@ -4192,10 +4490,24 @@ def _span_gap(gap: str, eng_prose: bool = False) -> str:
     return "".join(out)
 
 
-def _eng_terminator(seg: str, end: int) -> str:
-    """구간 뒤에 로마자 종료표를 적을지 판정(제33·35항). 바로 뒤 영어 밑줄 표지(#1204)는 건너본다."""
+def _eng_terminator(seg: str, end: int, follow: str = "") -> str:
+    """구간 뒤에 로마자 종료표를 적을지 판정(제33·35·46항). 바로 뒤 영어 밑줄 표지(#1204)는 건너본다.
+
+    `follow` 는 세그 **뒤에** 이어지는 글(`_RomanCtx.follow`)이다. 문자표가 구간 판정보다 먼저 여는 부호를
+    점자 셀로 바꿔 세그를 끊으므로, 세그 안만 보면 뒤에 무엇이 오는지 알 수 없다. 그래서 여기서 받는다 —
+    그리스 문자 경로(`_wrap_hangul_greek`)가 원문 글자로 하는 판정과 같은 일을 점자 셀로 한다.
+    """
     rest = _UL_LEAD_RE.sub("", seg[end:])
     if not rest.strip():
+        # 원장 R-125 — 로마자 바로 뒤 여는 소괄호 앞에는 종료표를 적지 않는다(제46항 예문, 재추출 2071~2073행
+        #   `BMI(체질량 지수)` = `0,,bmi8'…`). 대괄호는 조항이 없어 gold 7 : 0 을 따른다(위 `_NO_TERM_OPEN_CELLS`).
+        #   빈칸이 끼면 종전대로 적는다(제10항 예문 523행 `Roma […]` = ⠴⠠⠗⠕⠍⠁⠲⠀⠦⠆…)
+        #   — `rest` 가 비었는지로 가른다.
+        #   ⚠ `follow` 는 세그 **전체** 뒤다. `_safe_to_unicode` 가 쉼표+숫자 · 아래아 · 홑자모로 세그를 더 쪼개는
+        #     세 자리는 조각마다 다시 셈하지 않으므로, 앞 조각이 로마자로 끝나면 세그 밖 괄호를 제 뒤로 볼 수 있다.
+        #     말뭉치 467,122문장 전수로 **0건**이라 고치지 않았다(고치면 `_MULTI_SPACE_RE` 가지처럼 넘기면 된다).
+        if not rest and follow.startswith(_NO_TERM_OPEN_CELLS):
+            return ""
         return "⠲"
     # 제35항 — 로마자와 숫자가 이어 나올 때에는 종료표를 적지 않는다.
     j = 0
@@ -4262,6 +4574,10 @@ def _split_english(seg: str, ctx: "_RomanCtx | None" = None) -> str | None:
     #   `This ___ is ___.` = ⠴⠠⠞⠓⠊⠎⠀⠨⠤⠀⠊⠎⠀⠨⠤⠲ · `bedroom - many books` = ⠴⠃⠑⠙⠗⠕⠕⠍⠀⠤⠀⠍⠁⠝⠽⠀⠃⠕⠕⠅⠎⠲ ·
     #   `5 mom  ___` = ⠼⠑⠀⠴⠍⠕⠍⠲⠀⠀⠸⠤ · `① swim  ② jump high` = ⠼⠂⠀⠴⠎⠺⠊⠍⠲⠀⠀⠼⠆⠀⠴⠚⠥⠍⠏⠀⠓⠊⠛⠓⠲.
     line_eng = eng_g1 and ctx is not None and not ctx.has_hangul
+    # 앞 세그가 알린 괄호 구간 이음(원장 R-134). `hyphen_link` 를 보면 안 된다 — 괄호 **안**의 붙임표 · 빗금 ·
+    #   앰퍼샌드 · 물결이 `_emit_mixed` 에서 그 값을 제 기호로 덮어써(`AB(CD-EF)`) 닫는 괄호에 닿는 마지막
+    #   세그에서 False 가 되고, 종료표가 통째로 빠졌다(`⠐⠜` 뒤 ⠲ 없음 → 뒤 한글에서 구간이 조용히 닫힘).
+    paren_run = ctx.paren_link
     out: list[str] = []
     last = 0
     for span in _english_spans(seg, runs):
@@ -4322,9 +4638,43 @@ def _split_english(seg: str, ctx: "_RomanCtx | None" = None) -> str | None:
                 g1 = "cont"
             pos = e
         core = "".join(body)
+        # ★ #1986 — 로마자 낱말 바로 뒤 상표 기호 ™ 는 그 로마자 구간 안이다. 「한국 점자 규정」 제71항 [다만](재추출 2857~2858행)
+        #   ™ 는 로마자표 · 종료표로 적고, 제29항(1496~1498행) 이어지면 마지막 뒤에 종료표 하나. 문자표가 ™ 를 먼저 ⠘⠞ 로 바꿔
+        #   세그가 끊기므로 종료표가 ™ 앞에 오거나(`제품 KORIX™는` → …⠭⠲⠘⠞) 빠졌다(`KORIX™ 제품`). 종료표 자리를 ™ 뒤로 넘긴다.
+        #   뒤가 숫자(제35항) · 점형이 다른 부호와 `. ? !`(제33항) · 닫는 따옴표 · 괄호(제34항) · 여는 소괄호 · 대괄호
+        #   (원장 R-125)면 적지 않고, 그 밖(빈칸 · 한글 · 끝)은 ⠲ 를 적는다. ™ 없는 같은 글(`KORIX(…)` · `‘KORIX’를`)과 같은 쪽이다.
+        if (ctx.follow.startswith("⠘⠞") and end == len(seg) and seg[-1:].isascii() and seg[-1:].isalpha()
+                and ctx.has_hangul and not line_eng):
+            after = ctx.follow[2:]
+            nxt_text = re.match(r"[^⠀-⣿]*", after).group()
+            if has_hangul or link or ctx.wants_roman() or _HANGUL_SYL_RE.search(nxt_text):
+                out.append(("" if link else "⠴") + core)
+                ctx.tm_term = "" if after.startswith(_TM_NO_TERM) else "⠲"
+                ctx.opened = ctx.tm_term == ""
+                ctx.tail_term = False
+                last = end
+                continue
+        # ★ #2082 — 로마자 구간 안 닫는 괄호 뒤의 종료표. 제32항 예(1664~1666행) `(u)가` = `"<;u">4$` 는 종료표를
+        #   닫는 괄호 **뒤**에 적는다. 괄호가 먼저 점자가 돼 세그가 끊기므로 ™(#1986)와 같은 얼개로 자리를 넘긴다.
+        #   여기 오는 ⠐⠜ 는 `_ROMAN_PAREN_RE` 가 맡긴 짝(`link == "⠐⠣"`)뿐이다.
+        if (paren_run and ctx.follow.startswith("⠐⠜")
+                and not re.search(r"[A-Za-z가-힣]", seg[end:])):     # 꼬리 숫자(`H3N2` 의 2)는 구간 안이다
+            after = ctx.follow[2:]
+            ctx.paren_link = False
+            out.append(core)
+            ctx.tm_term = "" if after.startswith(_TM_NO_TERM) else "⠲"
+            ctx.opened = ctx.tm_term == ""
+            ctx.tail_term = False
+            last = end
+            continue
         if has_hangul or line_eng:
             # 종전 경로 — 세그 안에 한글이 있으니 제29항 그대로 ⠴…⠲.
-            term = _eng_terminator(seg, end)
+            term = _eng_terminator(seg, end, ctx.follow)
+            # ⚠ 보류 — 낱말 끝 붙임표와 종료표의 자리(말뭉치 676칸, 원장 R-132). 제33항 [다만](재추출 1682~1684행)
+            #   "‘/ - ~’는 문장 부호 앞에 로마자 종료표를 적는다" · 예(1703행) `U-도서관` = `0u4-iu,s@v3` 는 ⠲⠤ 를
+            #   가리키고 말뭉치 정답도 그렇다. 그런데 「점자 도서 제작 지침」 [예 2-37](재추출 1550행) `co-가` = `0co-4$`
+            #   는 ⠤⠲ 다. 지침 쪽은 붙임표가 **낱말의 일부**(접두사)인 자리라 구간 안으로 본 것이라서, 낱말 사이를
+            #   잇는 붙임표(`LG-유플러스`)와 기계적으로 가를 수 없다. 점역사 자문 전에는 종전대로 둔다(#2082).
             if line_eng:
                 after = seg[end:] + ctx.follow
                 brk = _G1_PASSAGE_BREAK_RE.search(after)
@@ -4929,6 +5279,36 @@ _NO_BREAK_BEFORE_ANY = frozenset(".,?!:;，．？！：；")
 #   제66항 자리) 뒤로 dev · val 제품 흉내 접기에서 늘지 않는다(새 팔 출력 위 모의 강제 자름 43 → 43).
 _OPENERS = frozenset("([{「『‘“〈《")
 _SCRIPT_CHARS = frozenset("₀₁₂₃₄₅₆₇₈₉₊₋⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")      # 첨자 · 위첨자(화학식 · 이온 토큰 끝, #1377)
+# #1987 — 줄 끝 · 줄 머리에 홀로 남기지 않는 부호.
+#   · 앞말에 붙은 별표(`모티프*`)는 앞말과 떼지 않는다. 「한국 점자 규정」 제60항 [다만 2](재추출 2537행)가 주석 별표의 위치 ·
+#     띄어쓰기를 묵자대로 두라고 하나 줄 바꿈 조항은 없다 → 관행(원장 후보 C-232: gold dev · val 앞말에 붙은 ⠐⠔ 가 줄 머리로
+#     간 자리 0, 줄 머리 ⠐⠔ 3 은 모두 뒷말에 붙은 별표). 빗금 · 기호 뒤 별표(`가나/*다라`, 뒷말 표시)는 막지 않는다.
+#   · 어절 첫머리 생략 물결표 · 접사 붙임표(`~에서` · `-든`)는 뒷말과, 어절 끝 붙임표 · 물결표(`먹-`)는 앞말과 함께 줄을 바꾼다.
+#     제55항 [다만](2456~2457행, 규정 명확). 범위 물결표(`부산~베이징`)는 앞뒤가 한글이라 안 걸린다(제55항 본문 2422행 허용 자리).
+_STAR_MARKS = frozenset("*＊")
+_ATTACH_MARKS = frozenset("~∼～〜-‐")
+_SQUARE_CELLS = "⠸⠦⠀⠴⠇"      # 네모 빈칸(제73항 2922행, `_TAG_INLINE_MARKER[_TAGS.BLANK_SQUARE]`)
+
+
+def _is_hangul(ch: str) -> bool:
+    return "가" <= ch <= "힣"
+
+
+def _star_cut(head: str, rest: str) -> bool:
+    """`head` ‖ `rest` 자리에서 끊으면 앞말(글자 · 닫는 부호 · 별표)에 붙은 별표가 줄 머리로 떨어지는가."""
+    prev = head[-1:]
+    return rest[:1] in _STAR_MARKS and bool(prev) and (prev.isalnum() or prev in _CLOSERS or prev in _STAR_MARKS)
+
+
+def _attach_mark_cut(head: str, rest: str) -> bool:
+    """`head`(앞 글, 태그 걷음) ‖ `rest`(뒤 글, 태그 걷음) 자리에서 끊으면 붙임표 · 물결표가 홀로 남는가(제55항 [다만])."""
+    if head[-1:] in _ATTACH_MARKS and _is_hangul(rest[:1]):            # 어절 첫머리 `~‖에서` · `-‖든`
+        before = head[-2:-1]
+        return not before or before.isspace() or before in _OPENERS
+    if rest[:1] in _ATTACH_MARKS and _is_hangul(head[-1:]):            # 어절 끝 `먹‖-`
+        after = rest[1:2]
+        return not after or after.isspace() or after in _CLOSERS or after in _NO_BREAK_BEFORE_ANY
+    return False
 
 
 def _punct_any_on() -> bool:
@@ -5010,18 +5390,22 @@ def _break_offsets_in(src: str, braille: str) -> list[int]:
         prev = _TAG_RE.sub("", src[:sp])[-1:]
         after_hangul = "가" <= prev <= "힣"
         head, nxt = _TAG_RE.sub("", src[:sp]), src[sp]
+        rest = _TAG_RE.sub("", src[sp:])
         if _punct_any_on():
-            nxt = _TAG_RE.sub("", src[sp:])[:1]          # 태그를 걷고 다음 글자를 본다(`있다<!/드러냄>.`)
+            nxt = rest[:1]                                # 태그를 걷고 다음 글자를 본다(`있다<!/드러냄>.`)
             if nxt in _NO_BREAK_BEFORE_ANY and head[-1:].strip():
                 continue
         if _bracket_attach_on():
             if head[-1:] in _OPENERS:
                 continue
-            rest = _TAG_RE.sub("", src[sp:])
             if rest[:1] and rest[0] in _CLOSERS and head[-1:].strip():
                 continue
         if nxt in _NO_BREAK_BEFORE and _HANGUL_OR_JAMO_RE.search(head.rstrip(_CLOSERS)):
             continue
+        if _star_cut(head, rest) or _attach_mark_cut(head, rest):   # #1987
+            continue
+        if (_is_hangul(head[-1:]) or head[-1:] in _CLOSERS) and _COLON_GAP_RE.match(rest):
+            continue                                     # #1987 — 앞 빈칸을 걷는 쌍점(`_attach_colon_middot`) 앞
         if starts:                                       # 조각 앞부분만 점역(`_segment_starts`)
             ws, bs = starts[bisect.bisect_right(seg_src, sp) - 1]
             part = translate_tagged_text(src[ws:sp]) if sp > ws else ""
@@ -5073,6 +5457,31 @@ def _break_offsets_in(src: str, braille: str) -> list[int]:
             while k < len(braille) and braille[k] in " ⠀":
                 k += 1
             offs -= set(range(j, k + 1))
+    # #1987 — 네모 빈칸 안쪽(빈칸 셀 포함)에서 끊지 않는다. 위 바닥선이 그 빈칸에도 끊을 자리를 내서 `⠸⠦` / `⠴⠇` 로
+    #   갈렸다. 제73항(2922행)은 한 기호로 정하나 줄 바꿈 조항이 없다 → 관행(원장 후보 C-231: gold dev · val 갈림 0,
+    #   한 줄 안 17). 어절 폴백은 `layout_braille._ATOMIC_RE` 가 같은 일을 한다.
+    p = braille.find(_SQUARE_CELLS)
+    while p >= 0:
+        offs -= set(range(p + 1, p + len(_SQUARE_CELLS)))
+        p = braille.find(_SQUARE_CELLS, p + 1)
+    # #1987 — 점역자 주표(⠠⠄) 여는 표는 뒤 글과, 닫는 표는 앞 글과 떼지 않는다(여는 표가 줄 끝에, 닫는 표가 줄 머리에
+    #   홀로 남던 것). 제66항(2636~2637행)에 줄 바꿈 조항이 없다 → 관행(원장 후보 C-230: gold dev · val 이어지는 줄
+    #   246,695쌍에서 0). 같은 점형 ∽ · ː 와 못 가르므로 원본 태그가 있는 줄만 보고, 표 수가 태그 수와 같으면 차례로 여닫이를
+    #   맞춘다. 다르면 ⠠⠄ 를 붙은 쪽 글에 묶는다.
+    if source_has_tn(src):
+        kinds = [not m.group(0).startswith("<!/") for m in _TAG_TOKEN_RE.finditer(src)
+                 if _TAG_INLINE_MARKER.get(_tag_name(m.group(0))) == TN_MARKER]
+        marks = [j for j in range(len(braille) - 1) if braille.startswith(TN_MARKER, j)]
+        for j, opening in zip(marks, kinds if len(kinds) == len(marks) else [None] * len(marks)):
+            k, i = j + 2, j
+            while k < len(braille) and braille[k] in " ⠀":
+                k += 1
+            while i > 0 and braille[i - 1] in " ⠀":
+                i -= 1
+            if opening or (opening is None and k == j + 2):
+                offs -= set(range(j + 2, k + 1))
+            if opening is False or (opening is None and i == j and j):
+                offs -= set(range(i, j + 1))
     # 선택지 번호와 내용 사이에서는 끊지 않는다(「점자 자료 제작 지침」 4.2.4(3), 재추출 2399행). 원문자 번호(`⠼` + 아래칸
     #   숫자) 안 · 뒤 빈칸 · 내용 첫 셀 앞이 끊을 자리에서 빠져 번호가 내용과 함께 다음 줄로 간다. gold(2027 판, 이어지는 줄)
     #   번호를 내용과 함께 넘김 540 : 줄 끝에 홀로 356 — 원장 C-197.
@@ -5083,6 +5492,11 @@ def _break_offsets_in(src: str, braille: str) -> list[int]:
             head = braille[:m.start()]
             if not (_ITEM_NO_TAIL_RE.search(head) or _LABEL_TAIL_RE.search(head)):
                 offs -= set(range(m.start() + 1, m.end() + 1))
+    # #1987 — 가운뎃점 ⠐⠆ 앞에서는 끊지 않는다. 「한국 점자 규정」 제50항(재추출 2325~2326행) "가운뎃점은 … 줄
+    #   첫머리에는 올 수 없다". 붙여 적은 꼴(`3·15` = `⠼⠉‖⠐⠆⠼⠁⠑`)은 묵자 거름(`_NO_BREAK_BEFORE_ANY`)에 안
+    #   걸렸고, 띄어 적은 꼴(`가 · 나`)은 위 바닥선이 빈칸마다 낸 자리에 걸렸다. 음절 · 바닥선 양쪽을 여기서 한 번에
+    #   거른다. gold dev · val 줄 머리 ⠐⠆ 0 · 줄 끝 246. 강제 분리 쪽은 `layout_braille._safe_forced_cut` 이 막는다.
+    offs -= {i for i in offs if braille[i:].lstrip("⠀ ").startswith("⠐⠆")}
     return sorted(offs)
 
 
@@ -5454,7 +5868,7 @@ def translate_with_breaks(text: str, *, force_roman: bool = False,
     text = _TAGS.ITALIC_TAG_RE.sub("", text)   # 기울임(#1205) — 요소 전체를 보는 아래 단계 전에(`translate_tagged_text` 주석)
     text = _strip_markup_fragments(text)   # #667 마크업 조각
     text = _mark_print_cells(text)          # 제67항 묵자 점형 — 아래 단계가 셀을 끼워 넣기 전에(#1570)
-    text = _LINE_HEAD_BULLET_RE.sub(r"\1• ", text)   # 줄머리 글머리 뒤 한 칸(제72항)
+    text = _LINE_HEAD_BULLET_RE.sub(r"\1• ", _middot_bullets(text))   # 줄머리 글머리 뒤 한 칸(제72항) · 줄머리 가운뎃점(제50항)
     text = isolate_border_tags(text)
     if qnum_period:
         text = _qnum_sub(text)
@@ -5479,7 +5893,7 @@ def translate_with_breaks(text: str, *, force_roman: bool = False,
         # ★ 보기 마커 원문 복원(ㄱㄴㄷㄹ)은 나열 시퀀스가 필요해 요소 전체에서 선적용해야
         #   한다 — 줄 분리 후엔 줄당 마커 1개라 ≥2 가드에 걸려 발동 못 한다(2026-07-18).
         text = _normalize_bogi_markers(text)
-        text = _MARK_PAREN_RE.sub(_paren_repl, _HANJA_PAREN_LEAD_SPACE_RE.sub("", text))
+        text = _mark_paren_sub(text)
     lines: list[str] = []
     breaks: list[list[int]] = []
     cells_out = FORMULA_CELLS.get()

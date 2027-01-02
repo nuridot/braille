@@ -1,12 +1,13 @@
 """C5-critical: 점자 숫자 변환 전수 테스트.
 
 ⠼ (수표시) 누락 시 배포 차단.
-한국 점자 규정 기준:
-  제40항: 숫자 점자 a-j (1-9, 0)
-  제41항: 자릿점(,) = ⠂ (dot 2)
-  제43항/수학 제8항: 소수점(.) = ⠲ (dots 2,5,6)
+한국 점자 규정 기준(행 번호는 `한국 점자 규정_재추출.txt`). 기대값은 규정 행에서 뽑은 글자값이다.
+생산 상수(`_NUMBER_INDICATOR`)로 적으면 수표를 다른 점형으로 바꿔도 통과한다.
+  제40항: 수표 # = ⠼, 숫자 점자 a-j (1-9, 0) (1912~1932행)
+  제41항: 자릿점(,) = ⠂ (dot 2) (1939~1943행)
+  제43항/수학 제8항: 소수점(.) = ⠲ (dots 2,5,6) (1962~1963행)
   수학 제7항: 분수 = 분모 + ⠌ + 분자
-  수학 제17항: 음수 부호 = ⠤
+  수학 제2항 · 제4항: 음수 = 뺄셈표 ⠔ + 수표 (3017~3018행 · 3060~3062행)
   수학 제18항: 위첨자 = ⠘
   수학 제22항: 근호 = ⠜
 """
@@ -15,7 +16,6 @@ import pytest
 
 from semojum_braille.encoder.kor_math_rules import (
     _DIGIT_MAP,
-    _NUMBER_INDICATOR,
     convert_latex,
     digits_to_braille,
 )
@@ -42,24 +42,28 @@ class TestDigitMap:
 class TestDigitsToBraille:
     """C5: digits_to_braille 수표시 삽입 전수 검증."""
 
-    @pytest.mark.parametrize("digit", list("0123456789"))
-    def test_number_indicator_prepended(self, digit: str) -> None:
+    @pytest.mark.parametrize("digit,expected", [
+        ("0", "⠼⠚"), ("1", "⠼⠁"), ("2", "⠼⠃"), ("3", "⠼⠉"), ("4", "⠼⠙"),
+        ("5", "⠼⠑"), ("6", "⠼⠋"), ("7", "⠼⠛"), ("8", "⠼⠓"), ("9", "⠼⠊"),
+    ])
+    def test_number_indicator_prepended(self, digit: str, expected: str) -> None:
+        """제40항 `#a` … `#i` · `#j`(1923~1932행)."""
         result = digits_to_braille(digit)
-        assert result.startswith(_NUMBER_INDICATOR), (
-            f"C5 위반: digits_to_braille('{digit}') = {result!r} — 수표시(⠼) 누락"
+        assert result == expected, (
+            f"C5 위반: digits_to_braille('{digit}') = {result!r}, 예상값 = {expected!r}"
         )
 
     def test_multi_digit(self) -> None:
-        assert digits_to_braille("123") == f"{_NUMBER_INDICATOR}⠁⠃⠉"
+        """제40항 예 375 = `#cge`(1937~1938행): 수표 한 번에 숫자를 잇는다."""
+        assert digits_to_braille("375") == "⠼⠉⠛⠑"
+        assert digits_to_braille("123") == "⠼⠁⠃⠉"
 
     def test_zero(self) -> None:
-        assert digits_to_braille("0") == f"{_NUMBER_INDICATOR}⠚"
+        assert digits_to_braille("0") == "⠼⠚"      # 1932행
 
     def test_decimal_point_correct_cell(self) -> None:
-        """제43항: 소수점은 ⠲ (dots 2,5,6) — ⠂(dot 2, 자릿점)와 다른 점자."""
-        result = digits_to_braille("3.14")
-        assert result.startswith(_NUMBER_INDICATOR)
-        assert "⠲" in result, f"소수점 ⠲ 없음: {result!r}"
+        """제43항: 소수점은 ⠲ (dots 2,5,6) — ⠂(dot 2, 자릿점)와 다른 점자(0.48 = `#j4dh`, 1962~1963행)."""
+        assert digits_to_braille("3.14") == "⠼⠉⠲⠁⠙"
 
     def test_comma_is_different_cell_from_decimal(self) -> None:
         """제41항 vs 제43항: 자릿점(,)=⠂, 소수점(.)=⠲ — 다른 점자."""
@@ -73,7 +77,6 @@ class TestDigitsToBraille:
         종전 단언('⠼ 로 시작 · ⠤ 포함')은 제17항 프라임을 음수로 잘못 읽은 꼴을 지켰다(#1146)."""
         result = digits_to_braille("-5")
         assert result == "⠔⠼⠑"
-        assert _NUMBER_INDICATOR + "⠑" in result
 
 
 class TestDigitsToBrailleExact:
@@ -90,16 +93,12 @@ class TestDigitsToBrailleExact:
     def test_number_indicator_not_repeated_after_comma(self) -> None:
         """제41항: 자릿점 뒤 수표 재삽입 금지."""
         result = digits_to_braille("1,000")
-        assert result.count(_NUMBER_INDICATOR) == 1, (
-            f"수표(⠼)가 {result.count(_NUMBER_INDICATOR)}번 나타남: {result!r}"
-        )
+        assert result.count("⠼") == 1, f"수표(⠼)가 {result.count('⠼')}번 나타남: {result!r}"
 
     def test_number_indicator_not_repeated_after_decimal(self) -> None:
         """제43항: 소수점 뒤 수표 재삽입 금지."""
         result = digits_to_braille("3.14")
-        assert result.count(_NUMBER_INDICATOR) == 1, (
-            f"수표(⠼)가 {result.count(_NUMBER_INDICATOR)}번 나타남: {result!r}"
-        )
+        assert result.count("⠼") == 1, f"수표(⠼)가 {result.count('⠼')}번 나타남: {result!r}"
 
     def test_negative_3(self) -> None:
         """음수는 뺄셈표 ⠔ 를 수표 앞에 — 수학 제2항 뺄셈표 `9`(재추출 3017~3018행) ·
@@ -163,19 +162,12 @@ class TestConvertLatex:
         assert "⠖⠉" in convert_latex("\\cos(x)")
 
     def test_pi_indicator(self) -> None:
-        """\\pi → 그리스 문자 표시 포함.
-
-        접두는 모드별로 다르다 — 규정 제30항·수학 제13항은 ⠨(`.p`), 도서 관행은
-        ⠈(`@p`, gold 수학2 실측 2026-07-21). 어느 쪽이든 '접두 + 낱자 ⠏' 2셀이어야 한다.
-        """
-        got = convert_latex("\\pi")
-        assert got in ("⠨⠏", "⠈⠏"), got
+        """\\pi → ⠨⠏(`.p`, 「수학 점자」 제13항 · 재추출 3431~3435행). 도서 모드도 규정 꼴이다."""
+        assert convert_latex("\\pi") == "⠨⠏"
 
     def test_decimal_in_formula(self) -> None:
-        """제43항: 수식 내 소수점은 ⠲ (convert_latex 경유)."""
-        result = convert_latex("0.48")
-        assert "⠲" in result, f"소수점 ⠲ 없음: {result!r}"
-        assert result.count(_NUMBER_INDICATOR) == 1, "수표 중복 삽입"
+        """제43항: 수식 내 소수점은 ⠲ (convert_latex 경유), 뒤 숫자에 수표를 다시 안 적는다(`#j4dh`, 1963행)."""
+        assert convert_latex("0.48") == "⠼⠚⠲⠙⠓"
 
 
 class TestMathOperators:
@@ -234,8 +226,7 @@ class TestTranslator:
         assert "⠴" in result, "영어 앞 로마자표 ⠴ 누락"
 
     def test_number_in_text_gets_indicator(self) -> None:
-        result = translate_tagged_text("5번")
-        assert _NUMBER_INDICATOR in result
+        assert translate_tagged_text("5번").startswith("⠼⠑")      # 제40항 `#e`(1927행)
 
     def test_formula_tag_fraction_order(self) -> None:
         """수학 제7항: \\frac{1}{2} → 분모(⠃) before 분수표(⠌) before 분자(⠁)."""
@@ -262,8 +253,7 @@ class TestTranslator:
 
     def test_number_in_korean_sentence(self) -> None:
         """제40항: 한글 문장 내 숫자도 수표 + 점자로 변환."""
-        result = translate_tagged_text("제20일")
-        assert _NUMBER_INDICATOR in result
+        assert "⠼⠃⠚" in translate_tagged_text("제20일")            # `#b`(1924행) · `#j`(1932행), 수표는 한 번(1933~1934행)
 
 
 class TestSymbolGlyphs:
@@ -302,12 +292,16 @@ class TestWrapPromotionBookStyle:
         """_IS_BOOK_STYLE은 import 시점 상수라 env만 바꿔선 안 먹는다 — reload가 필요하다."""
         import importlib
 
-        from semojum_braille.encoder import kor_math_rules
+        from semojum_braille.encoder import kor_math_rules, translator
         monkeypatch.setenv("BRAILLE_STYLE", "book")
         importlib.reload(kor_math_rules)
         yield
         monkeypatch.delenv("BRAILLE_STYLE")
         importlib.reload(kor_math_rules)
+        # reload 는 translator 가 넣은 한글 훅을 None 으로 되돌린다. 안 넣으면 뒤에 도는 시험의 `\text{한글}` · 화살표 한글
+        #   글자가 날글자로 나간다(시험 순서에 따라 갈림, #1980).
+        kor_math_rules.register_text_hook(translator.translate_tagged_text)
+        kor_math_rules.w2c_register_plain_hook(translator._braillify)
 
     def _cv(self, latex: str) -> str:
         from semojum_braille.encoder.kor_math_rules import convert_latex as cv

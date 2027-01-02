@@ -1,15 +1,15 @@
 """T27 — 상자 안 첫 줄 괄호 제목은 테두리가 아니라 본문 첫 줄(원장 B-15).
 
-지침 1장 2절 5.(4): 제목은 원본 위치대로. gold 한 쪽은 괄호 제목이 상자 **안** 첫 줄이고
-`⠿⠛…⠿` / `⠀⠀괄호 제목` / `⠀⠀본문` 으로 적는다. 아래 제목과 본문은 지어낸 것이다.
+지침 1장 2절 5.(4): 제목은 원본 위치대로. 화법과 작문 E26-005 p0157 원본은 `【4문단 초고】` 가
+상자 **안** 첫 줄이고 gold 는 `⠿⠛…⠿` / `⠀⠀⠦⠆⠼⠙⠀⠑⠛⠊⠒⠀⠰⠥⠈⠥⠰⠴` / `⠀⠀본문` 이다.
 """
 from semojum_braille.encoder import translator as T
 from semojum_braille.encoder.layout_braille import _first_indented
 
 
 def test_괄호_제목은_본문_첫_줄로():
-    src = "<!상자>【3문단 요약】<!/상자>\n무엇을 더 고쳐야 하는가? <!상자끝><!/상자끝>"
-    assert T.isolate_border_tags(src).split("\n")[:2] == ["<!상자><!/상자>", "【3문단 요약】"]
+    src = "<!상자>【4문단 초고】<!/상자>\n어떻게 해방될 수 있는가? <!상자끝><!/상자끝>"
+    assert T.isolate_border_tags(src).split("\n")[:2] == ["<!상자><!/상자>", "【4문단 초고】"]
     assert T.box_borders_from_source(src)[0] == ("top", 1, "")
 
 
@@ -21,9 +21,9 @@ def test_맨몸_제목은_테두리_그대로():
 
 def test_제목_다음_본문도_새_문단():
     border = "⠿" + "⠛" * 30 + "⠿"
-    lines = [border, "⠦⠆⠼⠉⠀⠑⠛⠊⠒⠀⠬⠜⠁⠰⠴", "⠑⠍⠎⠄⠮"]
+    lines = [border, "⠦⠆⠼⠙⠀⠑⠛⠊⠒⠀⠰⠥⠈⠥⠰⠴", "⠎⠠⠊⠎⠴⠈⠝"]
     assert _first_indented(lines) == {1, 2}
-    assert _first_indented([border, "⠑⠍⠎⠄⠮", "⠚⠽⠶"]) == {1}   # 종전대로 첫 줄만
+    assert _first_indented([border, "⠎⠠⠊⠎⠴⠈⠝", "⠚⠽⠶"]) == {1}   # 종전대로 첫 줄만
 
 
 def test_지문_구간_라벨은_테두리에_두고_로마자표를_적는다():
@@ -32,6 +32,5 @@ def test_지문_구간_라벨은_테두리에_두고_로마자표를_적는다()
     src = "<!상자>[A]<!/상자>\n가나다 <!상자끝><!/상자끝>"
     assert "<!상자>[A]<!/상자>" in T.isolate_border_tags(src)
     title = T.box_borders_from_source(src)[0][2]
-    assert "⠴⠠⠁" in title
-    assert title == T._braillify_box_title("[A]")
+    assert title == "⠦⠆⠴⠠⠁⠰⠴"          # 대괄호 82 ;0, 제49항 2166~2167행
     assert T.box_borders_from_source("<!상자>[가]<!/상자>\n나 <!상자끝><!/상자끝>")[0][2] == ""   # 한글 괄호 제목은 종전대로 본문

@@ -17,7 +17,7 @@ def _body(text: str) -> str:
 
 
 def test_규정_예문_축배의_노래():
-    # 재추출 2267행 — 규정 원문 BRF 의 백틱은 빈칸이다.
+    # 재추출 2276~2278행 — 규정 원문 BRF 의 백틱은 빈칸이다.
     assert _body("이 곡은 베르디가 작곡한 「축배의 노래」이다.") == \
         ascii_to_unicode('o`@xz`^n"[io$`.a@xj3`"8;ma^rw`cu"r01oi4', backtick="space")
 

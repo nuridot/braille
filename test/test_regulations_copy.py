@@ -19,6 +19,9 @@ def test_ICEB_조항과_출처_칸이_없다():
     assert "ICEB-" in _DATA["_meta"]["engine_copy"]
 
 
-def test_근거_조회_239_검색_전용_101():
+def test_근거_조회_239_검색_전용_230():
+    # 230 = 음악 · 국제음성기호 101 + 두 제작 지침 목차 전수 대조로 채운 129(NLD 5 · NISE 124).
+    # 조회 가능 239 는 그대로다 — 새로 들어온 129 는 전부 검색 전용이다.
     assert len(all_rule_ids()) == 239
-    assert sum(1 for v in _DATA["rules"].values() if v.get("supported", True) is False) == 101
+    assert sum(1 for v in _DATA["rules"].values() if v.get("supported", True) is False) == 230
+    assert len(_DATA["rules"]) == 239 + 230

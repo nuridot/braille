@@ -51,5 +51,5 @@ def test_inline_html_tag_is_stripped():
 
 def test_math_inequality_is_not_mistaken_for_a_tag():
     # `<b>` 꼴은 수식 부등호와 겹친다 — 한 글자 태그를 안 다루는 이유
-    assert translate_plain("$a<b>c$ 에서") == translate_plain("$a<b>c$ 에서")
-    assert "⠔⠔" in translate_plain("$a<b>c$ 에서")     # `<` 가 살아 있다
+    # < 99 · > 55, 「수학 점자」 제4항 3054~3060행
+    assert "⠁⠔⠔⠃⠢⠢⠉" in translate_plain("$a<b>c$ 에서")

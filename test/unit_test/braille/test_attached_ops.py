@@ -54,8 +54,8 @@ def test_규정이_띄우라는_칸은_지킨다(latex, expected):
     assert convert_latex(latex) == expected
 
 
-@pytest.mark.parametrize("text", ["사회·문화", "가·나·다"])
-def test_한글_가운뎃점은_안_건드린다(text):
+# 가운뎃점 "2 는 제49항 2132행. 앞뒤 칸이 없다
+@pytest.mark.parametrize("text,cells", [("사회·문화", "⠇⠚⠽⠐⠆⠑⠛⠚⠧"), ("가·나·다", "⠫⠐⠆⠉⠐⠆⠊")])
+def test_한글_가운뎃점은_안_건드린다(text, cells):
     """실측 14,031건이다 — 곱셈점과 같은 문자라 넓게 잡으면 본문이 깨진다."""
-    assert translate_tagged_text(text) == translate_tagged_text(text.replace("·", "·"))
-    assert "⠐⠆" in translate_tagged_text(text)
+    assert translate_tagged_text(text) == cells

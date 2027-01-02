@@ -8,6 +8,7 @@
 import pytest
 
 from semojum_braille.encoder.translator import translate_plain
+from braille_ascii import ascii_to_unicode
 from semojum_braille.decoder.back import decode
 
 
@@ -33,9 +34,14 @@ def test_짝_없는_드러냄표는_안_건드린다():
     assert decode("⠠⠭⠠⠤") == "속-"
 
 
-@pytest.mark.parametrize("text", ["고복지-저부담", "(가)와 (나)", "밑줄-강조"])
-def test_붙임표_비회귀(text):
-    assert decode(translate_plain(text)) == text
+# 붙임표 - 는 앞뒤를 붙여 적는다 — 제49항 예문 2289행 `,s&-ju;oeqw`. 소괄호 8' ,0 은 2956행 `8'$,0`
+@pytest.mark.parametrize("text,brf", [
+    ("고복지-저부담", "@u~x.o-.s~mi5"), ("(가)와 (나)", "8'$,0v`8'c,0"), ("밑줄-강조", "eo8.&-$7.u"),
+])
+def test_붙임표_비회귀(text, brf):
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert translate_plain(text) == cells
+    assert decode(cells) == text
 
 
 def test_표의_빈칸은_아무것도_안_낸다():

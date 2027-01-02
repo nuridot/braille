@@ -109,9 +109,46 @@ def test_화폐_첨자_뒤_한_칸은_조사일_때_지운다(label, brf, want):
     assert want in _dec(brf), label
 
 
-@pytest.mark.parametrize("text", ["CO_2 농도", "H_2 기체"])
-def test_첨자_뒤가_낱말이면_그대로_띄운다(text):
+# 입력을 `CO₂` 꼴로 적은 까닭: 밑줄 꼴(`CO_2`)은 지금 제품이 첨자 앞에 종료표를 끼워 규정과 다르다.
+# 그 꼴은 아래 test_밑줄_꼴_첨자에_종료표를_안_끼운다 가 따로 지킨다(이슈 #2064).
+@pytest.mark.parametrize("text,brf,want", [
+    ("CO₂ 농도", "0,c,o;#b`c=iu", "CO_2 농도"),     # 원소마다 대문자표 — 「과학 점자」 제28항 4985행 `,c,o;#b`
+    ("H₂ 기체", "0,h;#b`@o;n", "H_2 기체"),         # 제7항 6호 4468행 `0,h;#b`
+])
+def test_첨자_뒤가_낱말이면_그대로_띄운다(text, brf, want):
     """가드 — 규정은 낱말 사이에도 같은 한 칸을 넣는다(제68항 [붙임 1] 자체가 그렇다).
     조사가 아니면 묵자에도 있는 칸이므로 접으면 안 된다."""
     from semojum_braille.encoder.translator import translate_plain
-    assert decode(translate_plain(text)) == text
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert translate_plain(text) == cells
+    assert decode(cells) == want
+
+
+# 숫자 첨자가 붙은 로마자 구간에는 종료표를 적지 않는다 — 제68항 2649~2655행(`0,b;#f`), 「과학 점자」 제7항 6호
+# 4463~4468행(`0,h;#b`cz`). 원소 기호는 저마다 대문자 기호표를 적는다 — 같은 제7항 1호 4434행, 국어 문장 속 CO₂ 는
+# 4445~4447행 `0,,pet,c,o;#boi4`(이어진 대문자에 단어표를 쓰는 「한글 점자」 제28항 [붙임] 1480~1482행보다 앞선다).
+def _결함(why):
+    return pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{why}(이슈 #2064)")
+
+
+# 뒤 두 행은 결함이 둘이라 종료표만 고치면 아직 xfail 로 남는다.
+@pytest.mark.parametrize("text,brf", [
+    pytest.param("H_2 기체", "0,h;#b`@o;n", marks=_결함("첨자 앞에 종료표가 끼어든다")),
+    pytest.param("t_1 구간", "0t;#a`@m$3", marks=_결함("첨자 앞에 종료표가 끼어든다")),
+    pytest.param("H_2는", "0,h;#b`cz", marks=_결함("종료표가 끼어들고, 조사가 붙으면 밑줄이 ⠸⠤ 로 나간다")),
+    pytest.param("CO_2 농도", "0,c,o;#b`c=iu", marks=_결함("종료표가 끼어들고, 원소마다 적을 대문자표를 단어표로 묶는다")),
+])
+def test_밑줄_꼴_첨자에_종료표를_안_끼운다(text, brf):
+    from semojum_braille.encoder.translator import translate_plain
+    assert translate_plain(text) == ascii_to_unicode(brf, backtick="space")
+
+
+@pytest.mark.parametrize("text,head,tail", [
+    ("H_2 기체", "0,h", ";#b`@o;n"), ("t_1 구간", "0t", ";#a`@m$3"),
+    ("H_2는", "0,h", "#b`cz"), ("CO_2 농도", "0,", ";#b`c=iu"),
+])
+def test_밑줄_꼴_첨자도_앞_글자와_뒤_낱말은_규정대로다(text, head, tail):
+    """위 xfail 은 어떻게 틀려도 넘어간다. 지금도 맞는 앞뒤를 따로 지켜 더 나빠지면 알린다(규정 행은 위와 같다)."""
+    from semojum_braille.encoder.translator import translate_plain
+    cells = translate_plain(text)
+    assert cells.startswith(ascii_to_unicode(head)) and cells.endswith(ascii_to_unicode(tail, backtick="space"))

@@ -27,7 +27,7 @@ def test_제39항_예문_3_머리_로마자표만_다르다():
 @pytest.mark.parametrize("src", [
     "구분: I(P)  II(Q)  III(P)  IV(P)",          # 한글 머리말 + 목록(2027 실물)
     "유전자형: XY  X'Y  XX  XX'  X'X'",
-    "(Observable and Unobservable Patterns)에",   # 영어 인용에 붙은 조사
+    "(Grammatical and Ungrammatical Strings)에",  # 영어 인용에 붙은 조사
     "sin B-2 cos A sin C=sin B 또는",             # 수식 줄
     "우리는 English class 를 좋아한다",            # 한국어가 주된 문장
 ])

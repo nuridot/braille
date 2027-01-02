@@ -9,6 +9,7 @@
 import pytest
 
 from semojum_braille.encoder.translator import translate_plain
+from braille_ascii import ascii_to_unicode
 from semojum_braille.decoder.back import decode
 
 
@@ -26,6 +27,9 @@ def test_절댓값():
     assert decode("⠳⠭⠳", math=True).startswith("|")
 
 
-@pytest.mark.parametrize("text", ["열심히", "열 개"])
-def test_본문_한글은_그대로(text):
-    assert decode(translate_plain(text)) == text
+# 열 | — 「한글 점자」 제15항 705행(예문 `|er` 열매 738행)
+@pytest.mark.parametrize("text,brf", [("열심히", "|,o5jo"), ("열 개", "|`@r")])
+def test_본문_한글은_그대로(text, brf):
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert translate_plain(text) == cells
+    assert decode(cells) == text

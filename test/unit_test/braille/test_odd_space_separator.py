@@ -1,22 +1,34 @@
 """#1067 — 유니코드 공백 구분자(Zs)는 점역 결과 셀열에 남지 않는다. 남으면 BRF 를 못 낸다."""
+import unicodedata
+
 import pytest
 
-from semojum_braille.encoder.translator import _ODD_SPACE_RE, translate_tagged_text
+from semojum_braille.encoder.translator import translate_tagged_text
+from braille_ascii import ascii_to_unicode
 
 
 @pytest.mark.parametrize("text", [
-    # 실물과 같은 꼴로 지은 줄(한컴 글꼴 깨진 글자 포함). 영어 낱말이 섞인 경로가 U+2009 를 옮겼다.
-    '참고  도형과 같은 사각형 "#$%에서 두 변의 길이가 각각  p, q이고, 두 변이 이루는  \n'
-    '각의 크기가  D일 때, 도형 "#$%의 넓이를  S라 하면',
+    # 수학 I 원본 58쪽 실물(한컴 글꼴 깨진 글자 포함). 영어 낱말이 섞인 경로가 U+2009 를 옮겼다.
+    '참고  그림과 같은 사각형 "#$%에서 두 대각선의 길이가 각각  p, q이고, 두 대각선이 이루는  \n'
+    '각의 크기가  D일 때, 사각형 "#$%의 넓이를  S라 하면',
     "넓이를  S라 하면", "길이가　p이다", "a b와 c d",
 ])
 def test_점자_밖_공백이_셀열에_안_남는다(text):
     out = translate_tagged_text(text)
     # Zs 만 본다. 깨진 한컴 글자("#$%)가 든 실물은 앞선 시험이 남긴 전역 상태에 따라 다른 경로로 갈 수 있다
     # (`test_rule_engine.py` 뒤에 돌면 한글이 그대로 남는 폴백을 탄다. 이 PR 과 무관한 기존 동작).
-    assert not _ODD_SPACE_RE.search(out), [hex(ord(c)) for c in _ODD_SPACE_RE.findall(out)]
+    # 생산 정규식이 아니라 유니코드 갈래로 센다. 정규식에서 글자가 빠지면 새는 것도 못 본다.
+    odd = [hex(ord(c)) for c in out if c != " " and unicodedata.category(c) == "Zs"]
+    assert not odd, odd
 
 
 def test_줄_바꿈_없는_공백_뒤_로마자는_로마자_그대로():
     # 입구에서 보통 공백으로 바꾸면 이 `I` 가 수식 경로로 빠져 두 칸 + 종료표 없음이 됐다(2027 경계 383 요소).
     assert translate_tagged_text("생명과학\u00a0I").endswith("⠀⠴⠠⠊⠲")
+
+
+@pytest.mark.parametrize("gap", [" \u2009", "\u00a0 "])
+def test_얇은_공백이_겹쳐도_로마자_앞은_한_칸이다(gap):
+    # 「한글 점자」 제29항 예문 1500~1501행. 얇은 공백이 남긴 칸과 로마자표 앞 칸이 겹쳐 두 칸이 되던 자리다.
+    cells = ascii_to_unicode('@{cz`0,canada4"u`:jr7!`,isc/i4', backtick="space")
+    assert translate_tagged_text(f"그는{gap}Canada로 여행을 떠났다.") == cells

@@ -58,6 +58,17 @@ _VISUAL_TYPES = frozenset({"image", "cartoon", "chart_graph", "diagram"})
 # NLD 2장2절2 2)(2)④·3장1절4)(1)·3장2절1 2): 표·시각 자료는 위아래에 빈 줄을 삽입한다.
 _BLANK_AROUND_TYPES = _VISUAL_TYPES | {"table"}
 
+# 줄머리 ○□△ 글머리 정정(`_apply_bullet_marker`)을 안 하는 요소 종류. 「한국 점자 규정」 제72항(재추출 2879~2889행)은
+#   요소 종류를 가리지 않는다. 예(2903~2909행)의 `□ 2021 세계한국어한마당` 줄은 추출이 제목으로 잡기 쉬운 꼴인데 점자는
+#   `⠸⠶⠀`(꼬리 없음)이다. 종전에는 글 · 목록만 정정해 제목 · 캡션 · 각주 · 곁글 · 머리말과 앱이 시각 자료를 보내는
+#   `caption` 길이 숨김표 · 빠짐표 꼴 `⠸⠶⠇⠀`로 나갔다(#1990, □ 는 빠짐표 2217행). 표는 뺀다. 줄머리가 칸 머리가
+#   아니라 행 머리라 `⠸⠴⠇⠀⠀⠸⠴⠇` 꼴 O · X 표시 행(dev · val 001 · 013 · 016 표)을 글머리로 잘못 본다.
+#   수식도 뺀다. 점역을 `FormulaBraille` 이 소유해 □ △ 는 이미 꼬리 없는 도형 꼴(수학 제40항 3758~3764행)로 나오는데
+#   ○ 만 글머리로 바뀌어 한 식 안에서 같은 기호가 두 꼴이 된다. 식 안에는 글머리 자리가 없다.
+# ★ 종류를 더할 때 두 가지. ① 점역을 다른 엔진이 소유하는 종류는 여기서 뺀다. ② 초안(시각 자료 피커 대안)이 달린
+#   종류는 본문과 초안을 같이 정정해야 한다 — `_apply_bullet_marker_all` 을 쓴다.
+_BULLET_SKIP_TYPES = frozenset({"table", "formula"})
+
 # 단어 구분 = ASCII 공백 또는 점자 빈칸(U+2800)
 _WORD_RE = re.compile(r"[^ ⠀]+")
 
@@ -72,13 +83,14 @@ _RULE_BOX_BORDER = "NLD-1.2.5"     # 글상자 테두리. 그리기와 근거(em
                                    # `border_marker_spans`), 여기서는 위아래 빈 줄만 정한다(`_box_blanks`)
 
 # ── MCST 제72항 글머리 기호: 숨김표 글리프(_..l, 꼬리 ⠇) → 글머리형(_.., 꼬리 없음) ──
-# ○□△가 list_item 글머리로 쓰이면 숨김표(제49항)가 아니라 글머리형(제72항)이어야 한다.
+# ○□△가 줄머리 글머리로 쓰이면 숨김표 · 빠짐표(제49항)가 아니라 글머리형(제72항)이어야 한다. 요소 종류를 가리지
+# 않는다(#1990) — `_BULLET_SKIP_TYPES` 밖 모든 종류의 모든 줄머리가 대상이다.
 # text 체인은 문맥을 몰라 숨김표로 변환·emit하므로 여기서 글리프·rule을 글머리로 정정한다.
 # ⚠ • 가운뎃점 분기는 지웠다(2026-08-15) — 죽은 분기였다. symbol_table이 점역 단계에서
 #   •를 먼저 글머리 셀로 바꾸므로 ⠐⠆인 채 여기까지 오지 않는다.
 # 표 정본은 symbol_rules.HIDDEN_TO_BULLET, 판정은 translator.line_head_bullet — translate_plain도 같은 것을 쓴다(2026-09-07 · #1670).
 _RULE_BULLET = "MCST-한글-6.14.72"   # 글머리 기호 (제72항)
-_RULE_HIDDEN_SINGLE = "MCST-한글-6.13.49"  # 숨김표 단일(제49항) — list_item 첫머리면 글머리로 정정
+_RULE_HIDDEN_SINGLE = "MCST-한글-6.13.49"  # 숨김표 · 빠짐표 단일(제49항) — 줄머리 글머리면 글머리로 정정
 
 # ★ 들여쓰기 상수는 "빈칸 개수"다 (규정의 '시작 칸' 숫자가 아님).
 #   NLD "3칸에서 시작" = 글자가 3번째 칸부터 = 앞에 빈칸 2개.
@@ -1007,8 +1019,10 @@ def _center(text: str, width: int = _COLS) -> str:
     return _PAD * ((width - _cell_count(t)) // 2) + t
 
 
-# 가운데에 빈칸을 품어서 어절 분리(`[^ ⠀]+`)로 갈리면 안 되는 기호들 (원장 C-16).
-_ATOMIC_SEQS = ("⠸⠦⠀⠴⠇",)   # 규정 제73항 네모 빈칸
+# 가운데에 빈칸을 품어서 어절 분리(`[^ ⠀]+`)로 갈리면 안 되는 기호들 (원장 C-16 · C-231 네모 · C-233 빈 괄호).
+#   규정 제73항 네모 빈칸 · #1987 빈 괄호(소 · 대 · 중괄호 안에 빈칸만 든 채울 칸 `( )`). 빈 괄호를 안쪽 빈칸에서 자르면
+#   여는 괄호가 줄 끝에, 닫는 괄호가 줄 머리에 홀로 남는다(제54항 재추출 2406행 · gold dev · val 빈 괄호 1,206 갈림 0).
+_ATOMIC_RE = re.compile("⠸⠦⠀⠴⠇|⠦⠄⠀+⠠⠴|⠦⠆⠀+⠰⠴|⠦⠂⠀+⠐⠴")
 _ATOMIC_SENTINEL = "\x01"     # 길이 1 — 1:1 치환이라 wraps 오프셋이 안 밀린다
 
 
@@ -1022,15 +1036,13 @@ def _break_line(
     keep_indent: 줄머리 빈칸을 첫 출력 줄에 보존한다(기본 False = 종전 동작).
     반환: (분리된 줄 목록, 강제분리 횟수, 줄바꿈이 삽입된 원본 char 오프셋 목록).
     """
-    if any(seq in line for seq in _ATOMIC_SEQS):
+    if _ATOMIC_RE.search(line):
         # 가운데에 빈칸이 든 기호는 어절 분리(`[^ ⠀]+`)가 반으로 가른다. 규정 제73항
         # 네모 빈칸 ⠸⠦⠀⠴⠇이 그렇다 — 32칸 경계에 걸리면 ⠸⠦가 줄 끝, ⠴⠇가 다음 줄로
         # 갈려 점역사가 빈칸이 어디서 끝나는지 못 읽는다(전수 확인: 14개 위치 중 3개).
         # 빈칸을 같은 길이 sentinel로 바꿔 한 어절로 만들고, 접은 뒤 되돌린다.
         # 1:1 치환이라 wraps 오프셋은 그대로 유효하다.
-        guarded = line
-        for seq in _ATOMIC_SEQS:
-            guarded = guarded.replace(seq, seq.replace("⠀", _ATOMIC_SENTINEL))
+        guarded = _ATOMIC_RE.sub(lambda m: m.group().replace("⠀", _ATOMIC_SENTINEL), line)
         out, forced, wraps = _break_line(guarded, width, first_width, keep_indent)
         return ([o.replace(_ATOMIC_SENTINEL, "⠀") for o in out], forced, wraps)
     fw = width if first_width is None else first_width
@@ -1075,12 +1087,13 @@ def _break_line(
             cur = ""
         cap = fw if not out else width
         piece, piece_start = word, start
-        while _cell_count(piece) > cap:       # 단어 자체가 폭 초과 → 강제 분리
-            out.append(piece[:cap])
+        while _cell_count(piece) > cap:       # 단어 자체가 폭 초과 → 강제 분리(두 칸 부호 보호, #1987)
+            k = _safe_forced_cut(piece, cap)
+            out.append(piece[:k])
             forced += 1
-            piece_start += cap
+            piece_start += k
             wraps.append(piece_start)
-            piece = piece[cap:]
+            piece = piece[k:]
             cap = width
         cur = piece
     if cur:
@@ -1088,13 +1101,45 @@ def _break_line(
     return (out, forced, wraps)
 
 
-def _safe_forced_cut(line: str, limit: int) -> int:
+# 홀로 끝나지 않는 셀 — 뒤 셀과 한 부호를 이룬다. 한글 첫소리 ㄱ ⠈ · ㄹ ⠐ · ㅅ ⠠ · ㅊ ⠰(약자가 없어 뒤에 모음이 온다),
+#   수표 ⠼, 앞 셀 ⠸(`것` ⠸⠎ · 네모 ⠸⠦). 통일영어점자에서는 ⠈ ⠐ ⠠ ⠰ ⠸ 가 모두 앞 기호(prefix)다(빗금 ⠸⠌, 대문자 ⠠).
+#   ponytail: ⠘ · ⠨ 은 한글 약자 `바` · `자` 로 홀로 끝날 수 있어 뺐다(영어 앞 기호 ⠘ · ⠨ 은 안 막는다).
+_PREFIX_CELLS = frozenset("⠈⠐⠠⠰⠸⠼")
+# ⠐ 과 ⠠ 는 홀로도 끝난다 — 물러서면 오히려 부호가 줄 머리로 간다(#1987 검토 M-1).
+#   · ⠐ 은 첫소리 ㄹ 이면서 **쉼표**다(제49항 재추출 2119 · 2123 · 2127행). 뒤 셀이 모음이거나(제6항 375~384행 ·
+#     제7항 426~436행 첫 셀) ⠐ 으로 시작하는 두 칸 부호의 둘째 셀(가운뎃점 ⠐⠆ 2132행 · 쌍점 ⠐⠂ 2133행)일 때만 물러선다.
+#   · ⠠ 가 셋 이상 이어지면 줄임표 ⠠⠠⠠ 의 끝 셀이다(2131 · 2135 · 2139행) → 그 자리에서는 안 물러선다.
+#   ponytail: 셀만으로는 `가,아`(쉼표 + ㅇ첫소리 모음)와 `가라`(ㄹ첫소리 모음)를 못 가른다. 어림이다 — 묵자 글자를
+#     같이 넘기려면 강제 분리에 원문 자리를 실어야 한다.
+_VOWEL_CELLS = frozenset("⠣⠜⠎⠱⠥⠬⠍⠩⠪⠕⠗⠝⠌⠧⠽⠏⠺")
+_COMMA_NEXT = _VOWEL_CELLS | frozenset("⠆⠂")      # ⠐ 뒤에 와야 물러서는 셀
+_ELLIPSIS_RUN = 3                                   # 줄임표 ⠠⠠⠠
+_MIDDOT_CELLS = "⠐⠆"                               # 가운뎃점(제50항 2325~2326행 — 줄 첫머리 금지)
+_MAX_BACKOFF = 2                                    # 두 칸 부호 · 된소리 ㄲ ⠠⠈ 까지만. 더 가면 한 칸짜리 줄이 줄줄이 생긴다
+
+
+def _splits_mark(line: str, b: int) -> bool:
+    """`b` 앞에서 자르면 두 칸 부호가 갈리는가(= 그 앞까지 물러서야 하는가)."""
+    prev = line[b - 1]
+    if prev not in _PREFIX_CELLS:
+        return False
+    if prev == "⠐":
+        return line[b] in _COMMA_NEXT
+    if prev == "⠠":
+        return len(line[:b]) - len(line[:b].rstrip("⠠")) < _ELLIPSIS_RUN
+    return True
+
+
+def _safe_forced_cut(line: str, limit: int, lo: int = 1) -> int:
     """단위가 width 초과 시(긴 복합어/수 — §1.2.1(2)) 셀 경계 강제 분리 위치.
-    2칸 지시부호(점역자 주 ⠠⠄)가 줄 경계에서 갈리지 않게 한 칸 물러선다."""
-    b = max(1, min(limit, len(line)))
-    if b < len(line) and line[b - 1] == "⠠" and line[b] == "⠄":
+    두 칸 부호(점역자 주 ⠠⠄ · 빗금 ⠸⠌ · 수표 ⠼ …)가 줄 경계에서 갈리지 않게 홀로 못 끝나는 셀 앞까지 물러선다(#1987).
+    가운뎃점이 다음 줄 머리에 서게 되면 한 셀 더 물러선다(제50항 2325~2326행).
+    `lo` 아래 · `_MAX_BACKOFF` 보다 멀리는 안 물러선다(조각이 비거나 한 칸짜리 줄이 되지 않게)."""
+    b = max(lo, min(limit, len(line)))
+    stop = max(lo, b - _MAX_BACKOFF)
+    while stop < b < len(line) and (_splits_mark(line, b) or line[b:b + 2] == _MIDDOT_CELLS):
         b -= 1
-    return max(1, b)
+    return b
 
 
 def wordwrap_by_word() -> bool:
@@ -1156,7 +1201,7 @@ def _wrap_line(
         if usable:
             b = max(usable)
         else:
-            b = _safe_forced_cut(line, limit)
+            b = _safe_forced_cut(line, limit, start + 1)
             forced += 1
         out.append(line[start:b])
         start = b
@@ -1344,10 +1389,8 @@ class LayoutBraille:
         bo.rule_trail = [r.model_copy() for r in bo.rule_trail]
         if not any(ln.strip() for ln in bo.braille_lines):
             return [], 0
-        # 글머리표는 요소 타입이 아니라 "줄머리에 글머리 글리프가 있는가"로 결정된다.
-        # dev 18p 실측: 불릿을 가진 요소가 list_item 5 / text 5로 반반이라 둘 다 본다.
-        if etype in ("list_item", "text"):
-            self._apply_bullet_marker(bo)
+        # 글머리표는 요소 타입이 아니라 "줄머리에 글머리 글리프가 있는가"로 결정된다(`_BULLET_SKIP_TYPES`).
+        self._apply_bullet_marker_all(bo, etype)
         is_heading = hlevel >= 1
         first_indent = self._first_indent(bo, etype, is_heading, hlevel)
         _combine_choice_lines(bo, etype, first_indent)   # 멱등 — flatten 이 먼저 묶고 layout 은 그대로 지나간다
@@ -1448,12 +1491,27 @@ class LayoutBraille:
                 nl, nc = located
                 r.line_no, r.col_start, r.col_end = nl, nc, nc + len(glyph)
 
+    def _apply_bullet_marker_all(self, bo: BrailleOutput, etype: str) -> None:
+        """본문과 초안(시각 자료 피커 대안)의 줄머리 글머리를 같이 정정한다.
+
+        초안을 빼면 proto 계약 `contents == drafts[selected_idx].contents` 가 깨진다 —
+        응답 `contents` 는 정정된 본문인데 `drafts[i].contents` 는 초안 줄에서 따로 펴기
+        때문이다(`flatten_elements` · `_format_element` 둘 다). 앱이 피커로 다른 초안을
+        고르면 꼴이 숨김표로 되돌아간다.
+        """
+        if etype in _BULLET_SKIP_TYPES:
+            return
+        self._apply_bullet_marker(bo)
+        for d in bo.drafts:                   # 멱등 — 고른 초안이 본문 줄을 공유해도 두 번 바뀌지 않는다
+            self._apply_bullet_marker(d)
+
     def _apply_bullet_marker(self, bo: BrailleOutput) -> None:
-        """list_item 첫머리 숨김표 글리프(○□△)를 MCST 제72항 글머리형으로 정정(in-place).
+        """줄머리 숨김표 · 빠짐표 글리프(○□△)를 MCST 제72항 글머리형으로 정정(in-place).
 
         text 체인은 요소 type을 몰라 ○를 숨김표(⠸⠚⠇, MCST-6.13.49)로 변환·emit한다.
-        list_item 첫머리의 ○□△는 글머리이므로 글리프(꼬리 ⠇ 제거)와 rule_trail
+        줄머리의 ○□△는 글머리이므로 글리프(꼬리 ⠇ 제거)와 rule_trail
         (6.13.49→6.14.72)을 정정한다. (태민 정책: 위계 추론 없이 단일 글머리형.)
+        초안을 함께 도는 자리는 `_apply_bullet_marker_all` 이다 — 호출부는 그쪽을 쓴다.
         """
         lines = bo.braille_lines
         # ★ 요소 안의 *모든* 줄머리를 본다. MinerU가 여러 글머리 항목을 한 요소로 묶어
@@ -1539,9 +1597,9 @@ class LayoutBraille:
         1단계 제목은 들여쓰기가 아니라 가운데 정렬(NLD 2장2절1)이라 pad를 좌우 여백으로
         계산한다 — 32칸을 넘으면 정렬하지 않는다(`_center`와 같은 판정).
         """
-        draft = lines is not None             # 초안은 본문 줄을 건드리지 않는다
-        if not draft and etype in ("list_item", "text"):
-            self._apply_bullet_marker(bo)     # 멱등 — layout이 다시 불러도 안전하다
+        draft = lines is not None             # 초안 줄은 호출자가 넘긴다(아래 정정은 본문 차례에 초안까지 돈다)
+        if not draft:
+            self._apply_bullet_marker_all(bo, etype)  # 멱등 — layout이 다시 불러도 안전하다
         is_heading = hlevel >= 1
         first_indent = self._first_indent(bo, etype, is_heading, hlevel)
         if not draft:
@@ -1657,8 +1715,8 @@ class LayoutBraille:
         얻을 것이 없다. ← 판정을 떠받치는 건 '일치 0종'이고 위 분모·종수는 규모 감각용이다.
 
         실물 확인(2026-07-26): 세계사 원본 p054는 이 요소가 6장 전 페이지행에
-        단원 머리글이 뒤가 잘린 채로 반복 인쇄됐고 본문엔 없었다. 지금은
-        본문 첫 줄에 그 머리글이 온전히 실리며,
+        '⠕⠂⠘⠷⠐ ⠟⠊⠥⠐ ⠊⠿⠉⠢ ⠣⠠⠕⠣ ⠠⠝'으로 잘려 반복 인쇄됐고 본문엔 없었다. 지금은
+        본문 첫 줄에 '⠕⠂⠘⠷⠐ ⠟⠊⠥⠐ ⠊⠿⠉⠢ ⠣⠠⠕⠣ ⠠⠝⠈⠌⠺ ⠨⠾⠈⠗'로 온전히 실리며,
         정답 도서도 같은 내용을 본문 첫 줄에 싣는다(gold 0행).
 
         ★ 후보가 둘 이상이면 쪽에서 가장 아래 것을 쓴다(#1248). 쪽 위 띠의 단원 · 강 번호
