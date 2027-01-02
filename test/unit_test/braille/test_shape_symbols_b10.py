@@ -5,7 +5,8 @@ gold 대조는 확인용이고, ■ ● ▣ 용례는 holdout에 몰려 있어 d
 """
 from semojum_braille.encoder.translator import translate_tagged_text as tr
 
-BULLET = "⠸⠲"          # 제72항 • 글머리
+BULLET = "⠸⠲"          # 제72항 • 글머리(가운뎃점붙임표 `_4`)
+TRI_BULLET = "⠸⠬"      # 제72항 세모 글머리(`_+`) — ▲ · △ 공용
 MASK_1 = "⠸⠴⠇"         # 제57항 숨김표 ○ 한 개
 MASK_2 = "⠸⠴⠴⠇"        # 제57항 숨김표 ○ 두 개
 FILL_3 = "⠸⠶⠶⠶⠇"       # 제58항 빠짐표 □ 세 개
@@ -63,8 +64,14 @@ def test_line_start_double_circle_is_a_bullet():
 
 
 def test_line_start_triangle_is_a_caption_bullet():
-    """▲ 줄머리 = 그림 캡션 머리. gold가 ⠸⠲로 적는다(012 body p9 대조)."""
-    assert tr("▲ 다원커우 토기").startswith(BULLET)
+    """▲ 줄머리 = 그림 캡션 머리. 점형은 제72항 세모 글머리 ⠸⠬ 다.
+
+    2027-01-02 정정 — 종전 기대값은 ⠸⠲(제72항 가운뎃점붙임표)였고 근거가 자체 데이터셋뿐이었다.
+    대표가 정한 근거 우선순위(규정 ≥ 도서 지침 ≥ 자료 지침 ≥ 병렬 말뭉치 ⋙ 자체 데이터셋, 2027-01-02)에서
+    그것은 최하위다. 위 셋이 모두 ⠸⠬ 를 가리킨다 — 규정 제72항 글머리 표(재추출 2885~2888행 세모 `_+`) ·
+    도서 지침 [예 2-33] · 병렬 말뭉치 내부 대조. 실측 수치는 내부 원장에 둔다(이 저장소는 공개다).
+    """
+    assert tr("▲ 다원커우 토기").startswith(TRI_BULLET)
 
 
 def test_black_square_run_is_a_mask_not_bullets():

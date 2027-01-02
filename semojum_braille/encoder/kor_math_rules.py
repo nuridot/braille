@@ -2840,8 +2840,11 @@ def _note_unknown_commands(result: str) -> None:
 DROP_MARK = "⣿"
 # #1780 — 긴 꼴 화살표는 짧은 꼴과 같은 기호다(LaTeX `\iff` 가 찍는 글자가 ⟺). 기호표에 없어 ⣿ 로 빠졌다.
 #   「한국 점자 규정」 수학 재추출 4154(→ ⠒⠕) · 4156(⇒ ⠒⠒⠕) · 4164(↔ ⠪⠒⠕) · 4167(⇔ ⠪⠒⠒⠕)행.
-#   ⟸ 는 짧은 꼴 ⇐ 의 점형이 미확인이라(아래 `\Leftarrow`) 넣지 않는다. translator 글 길도 이 표를 쓴다.
-LONG_ARROWS = {"⟺": "⇔", "⟹": "⇒", "⟶": "→", "⟷": "↔"}
+#   ⟵ 는 짧은 꼴 ← 가 제10항 「왼쪽 화살표(←) `[3`」 에 있어 넣는다(#2019 · 규정_텍스트.txt 3199행).
+#   제61항은 ← 를 안 정한다 — 2호 조건문은 →(→ P`3O`Q)다. ← 의 근거는 제10항 하나뿐이다.
+#   ⟸ 는 짧은 꼴 ⇐ 의 점형이 미확인이라(아래 `\Leftarrow`) 넣지 않는다. 규정 전문에 ⇐ 조항이
+#   없다 — 제61항은 ⇒ ↔ ⇔ ⇄ 만 정한다(4169~4183행). translator 글 길도 이 표를 쓴다.
+LONG_ARROWS = {"⟺": "⇔", "⟹": "⇒", "⟶": "→", "⟷": "↔", "⟵": "←"}
 _LONG_ARROW_TABLE = str.maketrans(LONG_ARROWS)
 DROP_STATE: contextvars.ContextVar = contextvars.ContextVar("DROP_STATE", default=None)
 

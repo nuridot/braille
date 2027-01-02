@@ -80,6 +80,8 @@ test/unit_test/braille/test_roman_terminator_before_punct.py
 test/unit_test/braille/test_rule_engine.py
 test/unit_test/braille/test_rule_registry.py
 test/unit_test/braille/test_shape_symbols_b10.py
+# 크기만 다른 기호(▵ ▴ ⟵)를 기본 꼴로 돌리는 것은 엔진 쪽 표라 여기서도 잰다(AI #2019).
+test/unit_test/braille/test_glyph_variants_2019.py
 test/unit_test/braille/test_straight_quote_and_list_comma.py
 test/unit_test/braille/test_subscript_paren_t26.py
 test/unit_test/braille/test_syllable_break_offsets.py
