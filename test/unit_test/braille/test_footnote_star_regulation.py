@@ -21,9 +21,9 @@ def test_규정_예문_모티프():
 
 
 def test_2027_gold_참조_자리():
-    # gold 한 쪽과 같은 꼴. 아래 줄은 지어낸 것이다.
-    out = _body("사신은 몰래 편지를 왕자*에게 보내")
-    assert "⠨⠐⠔⠝⠈⠝" in out and "⠤⠼⠁⠤" not in out
+    # vl2027 EBS-E26-012 body p28 gold 셀 그대로.
+    out = _body("고조는 몰래 사자를 연지*에게 보내")
+    assert "⠡⠨⠕⠐⠔⠝⠈⠝" in out and "⠤⠼⠁⠤" not in out
 
 
 def test_뜻풀이_줄머리는_한_칸_띄운다():

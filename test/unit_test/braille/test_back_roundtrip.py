@@ -20,41 +20,58 @@
     쪼개고, 구간 경계를 못 믿는다(⠴=닫는따옴표·⠲=마침표와 셀이 같아 정답 도서에서
     `⠴…⠲` 15,996건 중 절반이 한글 오탐).
   · **로마자표 없는 순수 영문**(제4항 생략, `computer`·URL) — 한글 셀과 겹쳐 못 가른다.
+
+## 기대 셀
+
+정방향 출력을 되읽기만 하면 역표가 정방향 표에서 만들어지므로 둘이 같이 틀려도 통과한다.
+그래서 규정에서 뽑은 셀을 가운데 두고 정방향 · 역방향을 따로 맞춘다(`_양쪽`).
+한글은 「한글 점자」 제1~18항 표, 기호와 로마자는 시험마다 적은 행이다
+(행 번호는 `한국 점자 규정_재추출.txt`, UEB 는 `통일영어점자 규정_UEB2013.txt`).
 """
 from __future__ import annotations
 
 import pytest
-import pytest
 
+from semojum_braille.encoder.kor_math_rules import convert_latex
 from semojum_braille.encoder.translator import translate_tagged_text
+from braille_ascii import ascii_to_unicode
 from semojum_braille.decoder.back import decode
 
 
-def _rt(text: str) -> str:
-    return decode(translate_tagged_text(text))
+def _양쪽(text: str, brf: str, want: str | None = None) -> None:
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert translate_tagged_text(text) == cells
+    assert decode(cells) == (want or text)
 
 
 class TestRomanSymbolCollision:
     """⠴로 시작하는 기호와 로마자 런이 같은 셀을 다툰다 — 긴 쪽이 이긴다."""
 
-    @pytest.mark.parametrize("text", ["pH 농도", "mV 측정"])
-    def test_로마자가_길면_로마자(self, text: str) -> None:
+    @pytest.mark.parametrize("text,brf", [
+        ("pH 농도", "0p,h4`c=iu"),                  # 「과학 점자」 제30항 5055행
+        ("mV 측정", "0m,v4`;[a.}"),                 # 로마자표 0 · 종료표 4 — 제69항 2680~2682행
+    ])
+    def test_로마자가_길면_로마자(self, text: str, brf: str) -> None:
         """`%`=⠴⠏ 와 로마자표+p 가 같은 셀이라 `pH`가 `%`+미지셀로 깨졌었다."""
-        assert _rt(text) == text
+        _양쪽(text, brf)
 
-    @pytest.mark.parametrize("text", ["25℃ 물", "50% 확률"])
-    def test_길이가_같으면_기호가_이긴다(self, text: str) -> None:
+    @pytest.mark.parametrize("text,brf", [
+        ("25℃ 물", "#be0d,c`e&"), ("50% 확률", '#ej0p`jva"%1'),      # 제69항 [붙임 2] 2742 · 2727행
+    ])
+    def test_길이가_같으면_기호가_이긴다(self, text: str, brf: str) -> None:
         """℃(⠴⠙⠠⠉)는 로마자로 읽어도 같은 셀 수라 단위 기호로 남는다."""
-        assert _rt(text) == text
+        _양쪽(text, brf)
 
-    @pytest.mark.parametrize("text,want", [("5㎏ 짐", "5kg 짐"), ("3㎝ 길이", "3cm 길이"),
-                                           ("10㎞ 거리", "10km 거리"),
+    # 제69항 `#ahj0cm4`(2685행) · `#g`0kg4`(2689행) · 제곱 `0cm^#b`(2694~2695행) · 제68항 `0m^#b`(2650~2651행)
+    @pytest.mark.parametrize("text,brf,want", [("5㎏ 짐", "#e0kg4`.o5", "5kg 짐"),
+                                           ("3㎝ 길이", "#c0cm4`@o1o", "3cm 길이"),
+                                           ("10㎞ 거리", '#aj0km4`@s"o', "10km 거리"),
                                            # 제곱 단위는 뒤가 숫자로 끝나 `_join_num_hangul`
                                            # (제17항 [다만])이 뒤 한글의 칸을 먹는다 —
                                            # 전권 18,892쪽에서 1건뿐이라 그대로 둔다.
-                                           ("넓이 2㎡", "넓이 2m^2"),
-                                           ("넓이 2㎠", "넓이 2cm^2")])
-    def test_로마자_단위는_로마자로_돌아온다(self, text: str, want: str) -> None:
+                                           ("넓이 2㎡", "ctbo`#b0m^#b", "넓이 2m^2"),
+                                           ("넓이 2㎠", "ctbo`#b0cm^#b", "넓이 2cm^2")])
+    def test_로마자_단위는_로마자로_돌아온다(self, text: str, brf: str, want: str) -> None:
         """규정 제69항 — 로마자로 쓰인 단위는 `⠴ + 낱자 + ⠲` 라 사각문자와 점형이 같다.
 
         어느 쪽으로 펼지는 실측이 정한다: 재추출 묵자 1,361쪽 전수에서 로마자꼴 114회 대
@@ -62,15 +79,19 @@ class TestRomanSymbolCollision:
         **사각문자 0회**다(원장 R-27). 기호 매칭이 로마자 런을 이기는 성질은 그대로다 —
         뒤 한글(`짐`·`길이`)이 런에 안 먹혔는지가 이 케이스의 본뜻이다.
         """
-        assert _rt(text) == want
+        _양쪽(text, brf, want)
 
 
 class TestEnglishContractions:
     """영어 Grade 2 약자 역매핑. 표는 `eng_braille`에서 뒤집어 만든다."""
 
-    @pytest.mark.parametrize("text", ["Windows 10 설치", "Player 기능"])
-    def test_약자_든_낱말이_복원된다(self, text: str) -> None:
-        assert _rt(text) == text
+    @pytest.mark.parametrize("text,brf", [
+        # in 9 · ow [ — UEB 1618 · 4553행. 숫자 앞에는 종료표가 없다 — 제35항 1720 · 1727행 `0,,lp`#a.7`
+        ("Windows 10 설치", "0,w9d[s`#aj`,t;o"),
+        ("Player 기능", "0,play}4`@oc[7"),           # `,play}4` — 제35항 1732행
+    ])
+    def test_약자_든_낱말이_복원된다(self, text: str, brf: str) -> None:
+        _양쪽(text, brf)
 
     def test_역표가_정방향에서_왔다(self) -> None:
         """손으로 적은 표면 정방향과 어긋난다 — 뒤집어 만든 것인지 확인."""
@@ -85,39 +106,44 @@ class TestEnglishContractions:
 class TestRomanRunNumbers:
     """제35항 — 구간 안 숫자는 구간을 끊지 않는다. 단 종료표가 증거다."""
 
-    @pytest.mark.parametrize("text", ["A4용지", "MP3 파일", "V1 단계"])
-    def test_숫자가_끼어도_안_깨진다(self, text: str) -> None:
-        assert _rt(text) == text
+    @pytest.mark.parametrize("text,brf", [
+        ("A4용지", "0,a#d+7.o"), ("MP3 파일", "0,,mp#c`d<o1"), ("V1 단계", "0,v#a`i3@/"),      # 1722~1725행
+    ])
+    def test_숫자가_끼어도_안_깨진다(self, text: str, brf: str) -> None:
+        _양쪽(text, brf)
 
     def test_종료표_없으면_한글을_안_삼킨다(self) -> None:
         """`A4용지`는 종료표가 없다 — 이어 가면 `A4inggg지`가 된다(실측)."""
-        assert _rt("A4용지") == "A4용지"
+        _양쪽("A4용지", "0,a#d+7.o")      # 1725행
 
 
 class TestWrapParens:
     """감쌈 붙임표 → 괄호. 토큰 전체가 `-X-`일 때만."""
 
     def test_감쌈이_괄호로_돌아온다(self) -> None:
-        assert _rt("(가) 항목") == "(가) 항목"
+        _양쪽("(가) 항목", "8'$,0`j7ex")             # 소괄호 8' ,0 — 제49항 2156~2157행
 
     def test_약어_감쌈도_돌아온다(self) -> None:
-        assert _rt("(SNS) 이용") == "(SNS) 이용"
+        _양쪽("(SNS) 이용", "8'0,,sns,0`o+7")        # 괄호 안 종료표 생략 — 제34항 1709 · 1718행
 
-    @pytest.mark.parametrize("text", ["가-나 관계", "고복지-저부담 국가"])
-    def test_진짜_붙임표는_안_건드린다(self, text: str) -> None:
+    @pytest.mark.parametrize("text,brf", [
+        ("가-나 관계", "$-c`@v3@/"), ("고복지-저부담 국가", "@u~x.o-.s~mi5`@ma$"),      # 붙임표 - — 2199행
+    ])
+    def test_진짜_붙임표는_안_건드린다(self, text: str, brf: str) -> None:
         """줄 단위로 바꾸면 여기가 깨진다 — 실측 악화 4건의 정체."""
-        assert _rt(text) == text
+        _양쪽(text, brf)
 
 
 class TestNoRegression:
     """고치는 과정에서 깨진 적이 있는 것들 — 다시 깨지지 않게 못 박는다."""
 
-    @pytest.mark.parametrize("text", [
-        "EBS 교재를 본다", "ATP 합성", "TV 방송", "숫자 100개",
-        "DNA 구조 분석", "pH 농도",
+    # 대문자 단어표 ,, · 종료표 4 — 제33항 예문 `0,,ktx` 1672행 · 제69항 `0,,fm4` 2700행
+    @pytest.mark.parametrize("text,brf", [
+        ("EBS 교재를 본다", '0,,ebs4`@+.r"!`~(i'), ("ATP 합성", "0,,atp4`jb,}"), ("TV 방송", "0,,tv4`~7,="),
+        ("숫자 100개", ",m'.`#ajj@r"), ("DNA 구조 분석", "0,,dna4`@m.u`~g,?"), ("pH 농도", "0p,h4`c=iu"),
     ])
-    def test_기존_동작_유지(self, text: str) -> None:
-        assert _rt(text) == text
+    def test_기존_동작_유지(self, text: str, brf: str) -> None:
+        _양쪽(text, brf)
 
 
 class TestKnownLimits:
@@ -125,84 +151,105 @@ class TestKnownLimits:
 
     def test_로마자표_없는_영문은_못_읽는다(self) -> None:
         """제4항으로 로마자표를 생략한 표기. 한글 셀과 겹쳐 문맥 없이는 못 가른다."""
-        assert _rt("computer") != "computer"
+        cells = ascii_to_unicode("comput}")          # er = } — UEB 4551행
+        assert translate_tagged_text("computer") == cells
+        assert decode(cells) != "computer"
 
-    @pytest.mark.parametrize("text", ["pH", "mV"])
-    def test_단독_소문자_약어는_못_읽는다(self, text: str) -> None:
+    @pytest.mark.parametrize("text,brf", [("pH", "p,h"), ("mV", "m,v")])
+    def test_단독_소문자_약어는_못_읽는다(self, text: str, brf: str) -> None:
         """제4항 — 전체가 외국어면 로마자표를 생략한다. 그러면 단서가 없다.
 
         한글이 섞이면(`pH 농도`) 로마자표가 붙어 제대로 읽힌다. 대문자 약어(`ATP`)는
         대문자 단어표 ⠠⠠가 단서가 되어 로마자표 없이도 읽힌다.
         """
-        assert _rt(text) != text
+        cells = ascii_to_unicode(brf)
+        assert translate_tagged_text(text) == cells
+        assert decode(cells) != text
 
     def test_대문자_약어는_단독이어도_읽힌다(self) -> None:
-        assert _rt("ATP") == "ATP"
+        _양쪽("ATP", ",,atp")
 
-    @pytest.mark.parametrize("text", ["such lanterns", "the captain in the garden", "the cold Pacific Ocean"])
-    def test_로마자표_없는_영어줄을_읽는다(self, text: str) -> None:
+    # UEB: such s* 9040행 · the ! 4498행 · in 9 1618행 · captain `capta9` 9365행 · ocean `oc1n` 9985행(oceanic) ·
+    # er } 4551행 · ar > 4556행 · en 5 4786행
+    @pytest.mark.parametrize("text,brf", [
+        ("such lanterns", "s*`lant}ns"), ("the captain in the garden", "!`capta9`9`!`g>d5"),
+        ("the cold Pacific Ocean", "!`cold`,pacific`,oc1n"),
+    ])
+    def test_로마자표_없는_영어줄을_읽는다(self, text: str, brf: str) -> None:
         """제29항 [다만] — 문단 전체가 로마자면 로마자표를 생략할 수 있다.
 
         단서 셀이 없으므로 정방향으로 되짚어(`eng_braille.translate`) 원래 셀과
         같을 때만 영어로 본다. 기능어를 하나 요구해 뜻 없는 알파벳을 걸러 낸다.
         """
-        assert _rt(text) == text
+        _양쪽(text, brf)
 
-    @pytest.mark.parametrize("text", ["우주 그물로 감동 유도", "독자의 공감과 감동 유도"])
-    def test_한글줄을_영어로_뒤집지_않는다(self, text: str) -> None:
+    @pytest.mark.parametrize("text,brf", [
+        ("호수 나무", "ju,m`cem"), ("바다 건너 마을 나루", '~i`@)cs`e<!`c"m'),
+    ])
+    def test_한글줄을_영어로_뒤집지_않는다(self, text: str, brf: str) -> None:
         """실측 오탐 — 되짚기만으로는 `우주 그물로`가 `dujya Oiu`로 통과했다."""
-        assert _rt(text) == text
+        _양쪽(text, brf)
 
-    @pytest.mark.parametrize("text", ["1년 동안", "비만 3단계인 사람", "2도 올랐다"])
-    def test_숫자_뒤_한글을_되붙인다(self, text: str) -> None:
+    # 제44항 [다만] 2005~2010행 `#a`c*`(1년) · `#b`iu`(2도)
+    @pytest.mark.parametrize("text,brf", [
+        ("1년 동안", "#a`c*`i=<3"), ("비단 3단계인 사람", '~oi3`#c`i3@/q`l"<5'), ("2도 올랐다", '#b`iu`u1"</i'),
+    ])
+    def test_숫자_뒤_한글을_되붙인다(self, text: str, brf: str) -> None:
         """제17항 [다만] — 숫자와 혼동되는 ㄴㄷㅁㅋㅌㅍㅎ 첫소리는 붙어 나와도 띄어 쓴다.
 
         그래서 점자의 그 한 칸은 원문에 없던 것이다. 되돌리지 않으면 `1년`이 `1 년`이 된다.
         코퍼스 실측 4,995건 중 붙여 쓴 원문이 3,786건(75.8%)이라 붙이는 쪽을 택했다.
         """
-        assert _rt(text) == text
+        _양쪽(text, brf)
 
-    @pytest.mark.parametrize("text", ["a<b", "a>b", "(x<t)"])
-    def test_부등호를_읽는다(self, text: str) -> None:
-        """「수학 점자」 제4항 — <는 ⠔⠔, >는 ⠢⠢. 역표에 ≤·≥·≠만 있어 빠져 있었다."""
-        from semojum_braille.encoder.kor_math_rules import convert_latex
-        from semojum_braille.decoder.back import decode
+    @pytest.mark.parametrize("text,brf", [("a<b", "a99b"), ("a>b", "a55b"), ("(x<t)", "8x99t0")])
+    def test_부등호를_읽는다(self, text: str, brf: str) -> None:
+        """「수학 점자」 제4항 — <는 ⠔⠔, >는 ⠢⠢(3054~3060행). 역표에 ≤·≥·≠만 있어 빠져 있었다."""
+        cells = ascii_to_unicode(brf)
+        assert convert_latex(text) == cells
+        assert decode(cells, math=True) == text
 
-        assert decode(convert_latex(text), math=True) == text
-
-    @pytest.mark.parametrize("text", ["a≡b", "a±b", "a⊃b", "a∉b", "a⊥b", "a√b", "a∞b"])
-    def test_수학기호를_읽는다(self, text: str) -> None:
+    @pytest.mark.parametrize("text,brf", [
+        ("a≡b", "a77b"),          # 제43항 3780행
+        ("a±b", "a59b"),          # 3928행 `lim;X`3o`59=`
+        ("a⊃b", 'a"4b'),          # 4103행
+        ("a∉b", "a.6b"),          # 4082행
+        ("a⊥b", "a0'b"),          # 제41항 3775행
+        ("a√b", "a>b"),           # 제22항 3603행
+        ("a∞b", "a=b"),           # 제50항 3901행
+    ])
+    def test_수학기호를_읽는다(self, text: str, brf: str) -> None:
         """수식 모드 전용 역표 — 한 칸짜리는 한글과 겹쳐 안 넣는다(∫=⠮는 '을')."""
-        from semojum_braille.encoder.kor_math_rules import convert_latex
-        from semojum_braille.decoder.back import decode
-
-        assert text[1] in decode(convert_latex(text), math=True)
+        cells = ascii_to_unicode(brf)
+        assert convert_latex(text) == cells
+        assert text[1] in decode(cells, math=True)
 
     def test_수식줄에_영어판정을_대지_않는다(self) -> None:
         """`a √ b`가 `a ar b`로 뒤집히던 회귀 — ⠜는 √이자 영어 약자 ar이다."""
-        from semojum_braille.encoder.kor_math_rules import convert_latex
-        from semojum_braille.decoder.back import decode
-
-        assert decode(convert_latex("a √ b"), math=True) == "a √ b"
+        cells = ascii_to_unicode("a`>`b", backtick="space")
+        assert convert_latex("a √ b") == cells
+        assert decode(cells, math=True) == "a √ b"
 
     def test_글상자_테두리를_표시로_읽는다(self) -> None:
         """테두리는 글자가 아니라 도형이다 — 음절로 읽으면 `옹운운운…옹`이 나온다."""
-        assert _rt("<!상자><!/상자>") == "【글상자】"
-        assert _rt("<!상자>과학 돋보기<!/상자>") == "【글상자 과학 돋보기】"
+        # 「점자 도서 제작 지침」 재추출 392~393행 `=g…g=`(32칸), 제목은 7칸에 양옆 한 칸(400행)
+        _양쪽("<!상자><!/상자>", "=" + "g" * 30 + "=", "【글상자】")
+        _양쪽("<!상자>과학 돋보기<!/상자>", "=gggg`@vja`iu9~u@o`" + "g" * 12 + "=", "【글상자 과학 돋보기】")
 
-    @pytest.mark.parametrize("text", ["옹기와 옹달샘", "가운데 옹 하나"])
-    def test_약자_옹은_그대로_읽는다(self, text: str) -> None:
+    # 옹 = — 제15항 709행
+    @pytest.mark.parametrize("text,brf", [("옹기와 옹달샘", "=@ov`=i1,r5"), ("가운데 옹 하나", "$gin`=`jc")])
+    def test_약자_옹은_그대로_읽는다(self, text: str, brf: str) -> None:
         """⠿는 테두리 셀이자 약자 '옹'이다 — 줄 전체가 테두리 꼴일 때만 표시로 바꾼다."""
-        assert _rt(text) == text
+        _양쪽(text, brf)
 
     def test_짝_없는_드러냄표_닫는표를_버린다(self) -> None:
         """제35항 드러냄표는 글자체 표시라 묵자에 대응 문자가 없다.
 
         여는 표가 앞 쪽에 있거나 줄임표가 바로 앞이면 짝이 안 잡혀 `-'` 로 샜다.
-        묵자 대조(홀드아웃 한 쪽): ⠤⠄ 자리에 글자가 없다. 아래는 지어낸 줄이다.
+        묵자 대조(수능특강 문학 p0151): `다행이로다.”` — ⠤⠄ 자리에 글자가 없다.
         실측 48회·45쪽.
         """
-        assert decode("⠘⠒⠫⠛⠀⠕⠂⠕⠊⠲⠤⠄⠴") == "반가운 일이다.”"
+        assert decode("⠊⠚⠗⠶⠕⠐⠥⠊⠲⠤⠄⠴") == "다행이로다.”"
         assert decode("⠠⠤⠈⠥⠨⠕⠤⠄") == "고지"      # 짝이 맞으면 종전대로
     def test_원본_페이지_변경선을_읽는다(self) -> None:
         """「점자 자료 제작 지침」 2.4.5 — 1칸부터 붙임표를 채우고 원본 쪽 번호를 오른쪽에 적는다.
@@ -241,7 +288,7 @@ class TestKnownLimits:
         **종료표 ⠲가 실제로 앞에 있을 때만** 토큰을 합친다. 낱말 앞의 ⠴만 로마자표로 보므로
         (제29항) 닫는 낫표 `』`=⠴⠆를 구간 시작으로 오인하지 않는다.
         """
-        assert _rt("MP4 Player를 샀다") == "MP4 Player를 샀다"
+        _양쪽("MP4 Player를 샀다", '0,,mp#d`,play}4"!`l/i')      # 제35항 1732행
 
     def test_큰_수의_만_단위_구분선을_읽는다(self) -> None:
         """초등 교재 관행 — 큰 수를 네 자리씩 끊어 보일 때 ⠸ 를 넣는다.
@@ -301,8 +348,11 @@ class TestKnownLimits:
 
     def test_줄임표는_그대로_둔다(self) -> None:
         """⠠⠠⠠ 뒤에 한글이 오면 줄임표다 — 전권 실측 7,383회 중 6,416회가 이쪽이다."""
-        # 줄임표 제53항(2382행) + 대한민국의(제56항 예문 2476행) ⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺
-        assert decode("⠠⠠⠠⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺").startswith("……")
+        # 첫 낱말이 로마자 낱자 셀(⠉ ⠉ ⠵)로만 되고 빈칸이 이어져야 한다. 낱자가 아닌 셀이 섞이면
+        # 대문자 종료표를 안 보는 코드도 통과한다.
+        # 「한국 점자 규정」 줄임표 ⠠⠠⠠ 제53항(2382행) + 나는 ⠉⠉⠵(제13항 약자 573~575행 · 「나」 의 셀 586행 · 예문 2247행)
+        # + 대한민국의 ⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺(제56항 예문 2476행)
+        assert decode("⠠⠠⠠⠉⠉⠵⠀⠊⠗⠚⠒⠑⠟⠈⠍⠁⠺") == "……나는 대한민국의"
 
     def test_줄표에서_닫히는_구간을_읽는다(self) -> None:
         """제33항 — `, : ; ―` 는 로마자 종료표 **없이** 구간을 닫는다.
@@ -338,26 +388,32 @@ class TestPieupFinalAndWrapParens:
     실측 600요소: 완전일치 42.2% → 47.3%, 글자 어긋남 16.8% → 15.6%.
     """
 
-    @staticmethod
-    def _round(text: str) -> str:
-        from semojum_braille.encoder.translator import translate_tagged_text
-        from semojum_braille.decoder.back import decode
-        return decode(translate_tagged_text(text))
+    # 받침 ㅍ 4 — 제3항 275행
+    @pytest.mark.parametrize("word,brf", [
+        ("높다", "cu4i"), ("앞으로", '<4["u'), ("깊이", "@o4o"), ("덮개", "is4@r"),
+        ("옆으로", ':4["u'), ("숲이", ",m4o"), ("싶다", ",o4i"),
+    ])
+    def test_받침_ㅍ이_마침표로_깨지지_않는다(self, word: str, brf: str) -> None:
+        _양쪽(word, brf)
 
-    @pytest.mark.parametrize("word", ["높다", "앞으로", "깊이", "덮개", "옆으로", "숲이", "싶다"])
-    def test_받침_ㅍ이_마침표로_깨지지_않는다(self, word: str) -> None:
-        assert self._round(word) == word
-
-    @pytest.mark.parametrize("text", ["문장이다.", "나타난다.’", "끝났다. 그리고"])
-    def test_진짜_마침표는_그대로(self, text: str) -> None:
-        assert self._round(text) == text
+    # 마침표 4 · ’ 0'(2147행) · 그리고 au(제18항 906행)
+    @pytest.mark.parametrize("text,brf", [
+        ("문장이다.", "eg.7oi4"), ("나타난다.’", "chc3i40'"), ("끝났다. 그리고", ",@[8c/i4`au"),
+    ])
+    def test_진짜_마침표는_그대로(self, text: str, brf: str) -> None:
+        _양쪽(text, brf)
 
     def test_말_중간_감쌈_붙임표를_괄호로(self) -> None:
-        assert self._round("생쥐(가)에서") == "생쥐(가)에서"
+        _양쪽("생쥐(가)에서", ",r7.mr8'$,0n,s")       # 소괄호 8' ,0 — 2156~2157행
 
-    @pytest.mark.parametrize("text", ["‘-더-’", "x-5-2"])
-    def test_진짜_붙임표는_괄호로_바꾸지_않는다(self, text: str) -> None:
-        assert "(" not in self._round(text)
+    # 붙임표 - 2199행 · ‘ ,8 ’ 0' 2146~2147행 · 붙임표 뒤 수는 수표를 다시 적는다 — 제43항 1977행 `#jb-#bffi`
+    # 홑 낱자 `x` 를 표 없이 붙임표에 붙여 쓰는 예가 규정에 없어 둘째 줄은 역방향만 본다
+    @pytest.mark.parametrize("text,brf", [("‘-더-’", ",8-is-0'"), (None, "x-#e-#b")])
+    def test_진짜_붙임표는_괄호로_바꾸지_않는다(self, text: str | None, brf: str) -> None:
+        cells = ascii_to_unicode(brf)
+        if text:
+            assert translate_tagged_text(text) == cells
+        assert "(" not in decode(cells)
 
 
 class TestSequenceBrace:
@@ -674,7 +730,7 @@ class TestRomanTilde:
     @pytest.mark.parametrize("raw,want", [
         # 물결표에서 안 끊기게 하면 `Ⅱ~Ⅳ` 가 한 런이 된다 — 로마 숫자 되돌림을
         # **조각마다** 해야 한다. 안 그러면 `II~IV` 로 나간다(전권 70회·35쪽 되물림).
-        ("⠴⠠⠊⠈⠔⠠⠠⠊⠧⠲", "Ⅰ~Ⅳ"),
+        ("⠴⠠⠊⠈⠔⠠⠠⠊⠊⠊⠲", "Ⅰ~Ⅲ"),
         ("⠴⠠⠠⠊⠊⠈⠔⠠⠠⠊⠧⠲⠉⠵", "Ⅱ~Ⅳ는"),
         ("⠴⠠⠊⠈⠔⠠⠠⠧⠊⠲⠝", "Ⅰ~Ⅵ에"),
     ])
@@ -695,16 +751,22 @@ class TestJongseongVsPunctuation:
       진짜 받침을 부호로 읽는 쪽은 ㅍ(`읊고`) 하나뿐이었다. 왕복으로 잰다.
     """
 
-    @pytest.mark.parametrize("text", [
-        "바깥", "바깥으로", "끝", "끝까지", "밑", "밭", "팥", "숱",
-        "부엌", "부엌에서", "동녘", "밭에서 끝까지", "부엌 바깥",
+    # 받침 ㅋ 6 · ㅌ 8 — 제3항 273~274행(부엌 `~ms6` 296~297행)
+    @pytest.mark.parametrize("text,brf", [
+        ("바깥", "~,$8"), ("바깥으로", '~,$8["u'), ("끝", ",@[8"), ("끝까지", ",@[8,$.o"),
+        ("밑", "eo8"), ("밭", "~8"), ("팥", "d8"), ("숱", ",m8"),
+        ("부엌", "~ms6"), ("부엌에서", "~ms6n,s"), ("동녘", "i=c:6"),
+        ("밭에서 끝까지", "~8n,s`,@[8,$.o"), ("부엌 바깥", "~ms6`~,$8"),
     ])
-    def test_받침이_살아서_돌아온다(self, text: str) -> None:
-        assert _rt(text) == text
+    def test_받침이_살아서_돌아온다(self, text: str, brf: str) -> None:
+        _양쪽(text, brf)
 
-    @pytest.mark.parametrize("text", ["어떨까?", "그런가?", "왜?", "정말!"])
-    def test_진짜_부호도_그대로_돌아온다(self, text: str) -> None:
-        assert _rt(text) == text
+    # 물음표 8 · 느낌표 6 — 제49항 2121~2122행
+    @pytest.mark.parametrize("text,brf", [
+        ("어떨까?", "s,it,$8"), ("그런가?", '@[")$8'), ("왜?", "vr8"), ("정말!", ".}e16"),
+    ])
+    def test_진짜_부호도_그대로_돌아온다(self, text: str, brf: str) -> None:
+        _양쪽(text, brf)
 
 
 class TestMathSignAfterNumber:
@@ -715,17 +777,23 @@ class TestMathSignAfterNumber:
       그 경로를 아무도 왕복으로 안 봤다.
     """
 
-    @pytest.mark.parametrize("text", ["2×3", "157×48", "1+2", "3-1", "x=y"])
-    def test_평문_수식이_그대로_돌아온다(self, text: str) -> None:
-        assert _rt(text) == text
-
-    @pytest.mark.parametrize("text,want", [
-        ("10⁻⁴", "10^-4"),          # 위첨자는 `^` 로 편다 — 종전엔 `10받4`
-        ("원자핵이 1+이며", "원자핵이 1^+이며"),   # 이온 가수(과학 제2항) — 종전 `1밤`
-        ("Ca²⁺", "Ca^2+"),
+    @pytest.mark.parametrize("text,brf", [
+        ("2×3", "#b*#c"), ("157×48", "#aeg*#dh"), ("1+2", "#a5#b"),      # × * · + 5 — 제45항 2050~2055행
+        ("3-1", "#c-#a"),                                             # 붙임표 - — 제43항 1977행
+        ("x=y", "x33y"),                                              # 「수학 점자」 제3항 3041~3045행
     ])
-    def test_위첨자_부호가_한글로_안_샌다(self, text: str, want: str) -> None:
-        assert _rt(text) == want
+    def test_평문_수식이_그대로_돌아온다(self, text: str, brf: str) -> None:
+        _양쪽(text, brf)
+
+    # 위첨자 ^ — 「한글 점자」 제68항 2649행 · 「수학 점자」 제18항 3538~3539행 `x^9#a`.
+    # 이온은 가수 뒤에 + 5 · - 9 — 「과학 점자」 제2항 4321~4322행
+    @pytest.mark.parametrize("text,brf,want", [
+        ("10⁻⁴", "#aj^9#d", "10^-4"),          # 위첨자는 `^` 로 편다 — 종전엔 `10받4`
+        ("원자핵이 1+이며", "p3.jrao`#a^5`oe:", "원자핵이 1^+이며"),   # 이온 가수(과학 제2항), 뒤 한 칸은 제68항 [붙임 2] 2669행 — 종전 `1밤`
+        ("Ca²⁺", ",ca^#b5", "Ca^2+"),
+    ])
+    def test_위첨자_부호가_한글로_안_샌다(self, text: str, brf: str, want: str) -> None:
+        _양쪽(text, brf, want)
 
 
 class TestBareElementLine:
@@ -737,4 +805,5 @@ class TestBareElementLine:
     """
 
     def test_화학_반응식_줄이_돌아온다(self) -> None:
-        assert _rt("H, Cl → HCl") == "H, Cl → HCl"
+        # 제1항 4320행 `,f1`,cl1`,br1`,i` · 염화 수소와 화살표 `,h,cl`3o` 4407행
+        _양쪽("H, Cl → HCl", ",h1`,cl`3o`,h,cl")

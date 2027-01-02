@@ -192,7 +192,8 @@ class TestRuleTrailCompleteness:
     def test_text_braille_rule_trail_all_fields(self):
         """TextBraille가 추가하는 모든 rule_trail 항목이 필수 6개 필드를 가짐."""
         from semojum_braille.encoder.text_braille import TextBraille
-        results = TextBraille().translate([_text_out("테스트")])
+        results = TextBraille().translate([_text_out("온도는 25℃이다")])
+        assert results[0].rule_trail                 # 비면 아래 고리가 한 번도 안 돈다(종전 입력 「테스트」 가 그랬다)
         for r in results[0].rule_trail:
             assert r.rule_id,  f"rule_id 없음: {r}"
             assert r.source,   f"source 없음: {r}"
@@ -204,6 +205,7 @@ class TestRuleTrailCompleteness:
     def test_formula_braille_rule_trail_all_fields(self):
         """FormulaBraille가 추가하는 모든 rule_trail 항목이 필수 6개 필드를 가짐."""
         results = FormulaBraille().translate([_formula_out("\\frac{1}{2}")])
+        assert results[0].rule_trail
         for r in results[0].rule_trail:
             assert r.rule_id,  f"rule_id 없음: {r}"
             assert r.source,   f"source 없음: {r}"

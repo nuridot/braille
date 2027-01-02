@@ -17,7 +17,7 @@ from semojum_braille.decoder.back import decode
     ("⠁⠂⠀⠃⠖⠠⠗", "a, b∈R"),
     ("⠼⠁⠖⠠⠽", "1∈Y"),
     ("⠁⠖⠠⠭", "a∈X"),
-    ("⠛⠦⠼⠉⠴⠖⠶⠼⠉", "g(3)∈{3"),   # 원소나열법 앞(제60항 2 가)
+    ("⠛⠦⠼⠉⠴⠖⠶⠼⠉", "g(3)∈{3"),   # ∈ 는 제60항 1 가(4075행), 중괄호 ⠶ 는 2 가 원소나열법(4092행)
 ])
 def test_원소가_왼쪽이면_원소기호(raw, want):
     assert decode(raw) == want

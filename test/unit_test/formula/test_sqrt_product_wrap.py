@@ -76,6 +76,11 @@ class TestRegulationMode:
         yield k
         os.environ.pop("BRAILLE_STYLE", None)
         importlib.reload(k)
+        # reload 는 translator 가 넣은 훅 둘을 None 으로 되돌린다. 다시 안 넣으면 같은 프로세스에서 뒤에 도는
+        #   수식 시험이 날글자를 낸다(`test_rule_engine` #1980 과 같은 까닭. 병렬에서 순서가 바뀌며 드러났다).
+        from semojum_braille.encoder import translator
+        k.register_text_hook(translator.translate_tagged_text)
+        k.w2c_register_plain_hook(translator._braillify)
 
     @pytest.mark.parametrize("latex, 왜", WRAP)
     def test_곱은_묶는다(self, regulation, latex, 왜) -> None:

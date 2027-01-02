@@ -96,7 +96,7 @@ class Test제29항_후단_중복개시_억제:
         #   로마자표를 새로 적는다. 2027 dev · val gold 는 둘째 괄호 이름표에 17/17 적는다(같은 문장 맞대기, 반례 0):
         #   `[A]~[E]` = …⠦⠆⠴⠠⠁⠰⠴⠈⠔⠦⠆⠴⠠⠑⠰⠴. 종전 기대(둘째엔 없음)는 동결 구판 언어 p049 의 꼴이었다
         #   (⠦⠄⠴⠠⠁⠠⠴⠤⠤⠦⠄⠠⠑⠠⠴, 대괄호를 소괄호로 적던 판). 판본 역전이다.
-        out = _ours("34. [A]~[E]를 견주어 보려 한다.")
+        out = _ours("34. [A]~[E]에 대한 감상으로 가장 적절한 것은?")
         assert _ROMAN + "⠠⠁" in out          # 첫 로마자 A 앞에 로마자표
         assert _ROMAN + "⠠⠑" in out          # 둘째 괄호의 E 앞에도
 
@@ -147,7 +147,7 @@ class Test제29항_다만_뿌리B_가드:
     def test_다만_한글_거의_없는_영어_지문(self):
         # 조사 몇 개만 붙은 영어 인용은 사실상 '문단 전체가 로마자'다.
         # ⚠ 닫는 소괄호 ⠠⠴에도 ⠴가 들어 있으므로 앞에 ⠠가 없는 것만 본다.
-        out = _ours("(Observable and Unobservable Patterns)에")
+        out = _ours("(Grammatical and Ungrammatical Strings)에")
         assert not re.search(r"(?<!⠠)" + _ROMAN, out)
 
 
@@ -192,8 +192,8 @@ class Test수식_속_부등식:
         assert out.startswith("⠁⠢⠢⠼⠁⠀⠀⠕⠂")
 
     def test_연이은_부등호와_조사(self, math_page) -> None:
-        """gold 한 쪽과 같은 꼴(수를 바꾼 줄) — 제4항 4호 `−1<x<3` 예문의 연이은 부등호."""
-        assert translate_tagged_text("즉, 2<t<5이므로") == "⠨⠪⠁⠐⠀⠀⠼⠃⠔⠔⠞⠔⠔⠼⠑⠀⠀⠕⠑⠪⠐⠥"
+        """009 gold(해설 p0015) `즉, 3<t<4이므로` 와 같은 꼴 — 제4항 4호 `−1<x<3` 예문의 연이은 부등호."""
+        assert translate_tagged_text("즉, 3<t<4이므로") == "⠨⠪⠁⠐⠀⠀⠼⠉⠔⠔⠞⠔⠔⠼⠙⠀⠀⠕⠑⠪⠐⠥"
 
     def test_로마_숫자_머리는_글로_남는다(self, math_page) -> None:
         """`(i)` 머리는 수식이 아니다. 009 gold 본책 p0028 `(i) a>1일 때` = ⠦⠄⠴⠊⠠⠴ · a>1 수식."""
@@ -216,7 +216,7 @@ def test_줄머리에_종료표_닫는_괄호가_오는_끊을_자리는_없다(
     # #1377 — 이 과제가 만들 뻔한 나쁜 후보: 선택지 줄 판정이 접두에 걸려 생기는 줄머리 종료표 `⠴⠠⠁‖⠲` 와
     #   첨자 뒤 닫는 괄호 `O₂‖)를`(제54항 재추출 2406행).
     from semojum_braille.encoder.translator import translate_with_breaks
-    for s in ("①  A는 앞 칸, B는 뒤 칸을 가리킨다.", "㉠은 O₂)를 내보낸다.", "③ T3 시기에 대해"):
+    for s in ("①  A는 몰가치성, B는 가치 함축성을 띤다.", "㉠은 O₂)를 내보낸다.", "③ T3 시기에 대해"):
         (cells,), (breaks,) = translate_with_breaks(s)
         assert not [b for b in breaks if cells[b] == "⠲" or cells.startswith("⠠⠴", b) or cells[b - 1:b + 1] == "⠞⠼"], (s, cells, breaks)
 
@@ -229,6 +229,6 @@ def test_화학식_토큰만_수식_구간에서_꺼낸다():
     from semojum_braille.encoder import inline_math
     tok = inline_math.MATH_PAGE.set(True)
     try:
-        assert "⠴⠠⠎⠰⠼⠃⠐" not in translate_tagged_text("넓이를 S₂, 둘레의 길이를 S₃이라 하면")  # 수식 쪽 변수
+        assert "⠴⠠⠎⠰⠼⠃⠐" not in translate_tagged_text("넓이를 S₂, 부채꼴의 넓이를 S₃이라 하면")  # 수식 쪽 변수
     finally:
         inline_math.MATH_PAGE.reset(tok)

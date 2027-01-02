@@ -35,7 +35,7 @@ def test_규정_제50항_가운뎃점_점형() -> None:
 # (라벨, 원문, gold 셀열) — gold는 정답 도서 실측값, 우리 출력이 아니다.
 CASES = [
     ("사회문화-p045", f"사회{ARAEA}문화", "⠇⠚⠽⠐⠆⠑⠛⠚⠧"),
-    ("지어낸 줄", f"달빛{ARAEA}바람{ARAEA}물결의", "⠊⠂⠘⠕⠆⠐⠆⠘⠐⠣⠢⠐⠆⠑⠯⠈⠳⠺"),
+    ("언어-p291", f"생각{ARAEA}원망{ARAEA}감정의", "⠠⠗⠶⠫⠁⠐⠆⠏⠒⠑⠶⠐⠆⠫⠢⠨⠻⠺"),
 ]
 
 
@@ -52,7 +52,7 @@ def test_아래아_수표혼입_없음(label: str, src: str, gold: str) -> None:
     """수표 ⠼가 섞이면 뒤 한글이 숫자로 읽힌다 — 원문에 숫자가 없으면 ⠼도 없어야 한다."""
     out = translator.translate_tagged_text(src)
     assert "⠼" not in out, f"{label}: 수표 혼입 — {out}"
-    back = decode(out)
+    back = decode(gold)                 # 정방향 출력이 아니라 정답 셀을 읽는다
     assert back == src.replace(ARAEA, MIDDOT), f"{label}: 역점역 불일치 — {back}"
 
 

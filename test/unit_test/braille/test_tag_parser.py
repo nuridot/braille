@@ -11,11 +11,13 @@ import pytest
 
 from semojum_braille.encoder import translator as _tr
 from semojum_braille.encoder.translator import (
-    TN_MARKER,
     substitute_tags,
     tn_marker_spans,
     translate_tagged_text,
 )
+
+# 점역자 주표 `,'` = ⠠⠄ — 제66항(`한국 점자 규정_재추출.txt` 2636~2637행). 생산 상수로 적으면 점형이 틀려도 통과한다.
+TN_MARKER = "⠠⠄"
 
 
 class TestPointMarkers:
@@ -288,11 +290,12 @@ class TestSyllableBreaks:
         assert 1 not in breaks[0], f"약자 내부 줄바꿈: {breaks[0]}"
 
     def test_점역자주_마커_내부_미분리(self):
-        from semojum_braille.encoder.translator import TN_MARKER, translate_with_breaks
+        from semojum_braille.encoder.translator import translate_with_breaks
 
         lines, breaks = translate_with_breaks("<!주>설명 내용<!/주>")
         ln, bk = lines[0], breaks[0]
         m = ln.find(TN_MARKER)
+        assert m != -1, "점역자 주 표가 없으면 아래 고리가 한 번도 안 돈다"
         while m != -1:
             assert (m + 1) not in bk, f"점역자주 마커 내부 줄바꿈: m={m} off={bk}"
             m = ln.find(TN_MARKER, m + len(TN_MARKER))
@@ -338,8 +341,6 @@ class TestElementLocalCoords:
             assert 0 <= r.col_start <= r.col_end <= len(line)
 
     def test_점역자주_마커_좌표_정확(self):
-        from semojum_braille.encoder.translator import TN_MARKER
-
         bo = self._bo("<!주>그림 설명<!/주>")
         marks = [r for r in bo.rule_trail if r.tag in ("tn_open", "tn_close")]
         assert marks, "TN 마커 좌표가 emit돼야 함"
@@ -347,12 +348,10 @@ class TestElementLocalCoords:
             assert bo.braille_lines[r.line_no][r.col_start:r.col_end] == TN_MARKER
 
     def test_특수기호_좌표_글리프_일치(self):
-        from semojum_braille.encoder.symbol_rules import SYMBOL_TABLE
-
         bo = self._bo("온도는 25℃이다")
         cel = [r for r in bo.rule_trail if r.rule_id == "MCST-한글-6.14.69"]  # 섭씨
         assert cel
-        glyph = SYMBOL_TABLE["℃"]
+        glyph = "⠴⠙⠠⠉"                          # 0d,c, 제69항 [붙임 2] 2742행
         assert any(
             bo.braille_lines[r.line_no][r.col_start:r.col_end] == glyph for r in cel
         )

@@ -72,6 +72,7 @@ def test_한글표가_줄을_넘어도_벗겨진다():
 def test_닫는_표가_먼저_오는_줄은_본문을_안_먹는다():
     """앞 줄에서 이어진 닫는 표가 먼저 나와도 뒤따르는 여는 표와 짝지어 삼키면 안 된다."""
     solo = decode("⠈⠩⠐⠣")                    # 표 없이 읽은 같은 글
+    assert solo == "규라"                     # 빈 글이면 아래 두 단언이 늘 참이다
     out = decode("⠈⠩⠐⠣⠸⠾⠀⠸⠷⠈⠩⠐⠣")
     assert out.startswith(solo)               # 앞쪽 본문이 그대로 남는다
     assert out.endswith(solo)                 # 뒤쪽 본문도 그대로 남는다

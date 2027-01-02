@@ -347,7 +347,7 @@ _LOG_HEAD = r"\\log(?:_\{[^{}]*\}|_[A-Za-z0-9])?"
 _LOG_ATOM = rf"(?:\\sqrt\{{[^{{}}]*\}}|[A-Za-z{_TRIG_GREEK}])"
 # 분수 진수는 칸 중괄호를 세 겹까지 받고(`\frac{1}{2^{\frac{3}{4}}}` · `\frac{a_{5}}{a_{3}}`), 뒤에 붙은 곱 글자(`\frac{1}{2}a`)까지
 #   묶는다. 수 × 괄호(`2(x-2)`)도 곱이다. 한 겹만 받던 때는 첨자 · 지수 든 분수 진수를 안 묶었다(#1445, 2027 수학Ⅰ gold
-#   분모 지수가 분수인 진수 · 첨자 분수 진수 · 수 × 괄호 네 꼴). 글자 × 괄호는 함수값(`f(x)`)과 못 갈라 안 받는다.
+#   `_,2(#b~(#d/#c)/#a)` · `_;p(#b/#a"a)` · `_,3(a;#c/a;#e)` · `_,2(#b8x9#b0)`). 글자 × 괄호는 함수값(`f(x)`)과 못 갈라 안 받는다.
 _LOG_BR = r"\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}"
 _LOG_FRAC = rf"\\frac{_LOG_BR}{_LOG_BR}"
 _LOG_ARG_RE = re.compile(
@@ -745,6 +745,26 @@ _GEOMETRY_MARK_RE = re.compile(
     r"\\cong|\\sim\b|\\square|\\odot")
 
 
+# 맨 화살표(`\rightarrow` · `\to` · →)는 사상 · 극한에도 쓰여 그것만으로는 반응 신호가 아니다. 그래서 `Zn + 2HCl \rightarrow
+#   ZnCl_2 + H_2` 가 화학식 길을 못 타 + 를 수식 덧셈표로 붙였다(⠠⠵⠝⠢⠼⠃…, 과학 제18항 1호 재추출 4815행 「앞뒤를 한 칸씩」,
+#   #1978). 식의 로마자가 전부 원소 기호로 끊기고, 원소 기호가 이어 붙은 분자식(`HCl` · `H_2O`)이나 이온 부호가 하나는 있을
+#   때만 반응식으로 본다. `p\to q` · `A\to B` · `\lim_{x\to 0}` · `S_1\to S_2` 는 안 걸린다.
+_PLAIN_ARROW_RE = re.compile(r"\\(?:rightarrow|to|leftarrow|rightleftarrows|leftrightarrow)(?![A-Za-z])|[→←⇄]")
+_ION_SIGN_RE = re.compile(r"\^\s*(?:\{\s*\d*\s*[+-]\s*\}|[+-])")
+
+
+def _plain_reaction(latex: str) -> bool:
+    if not _PLAIN_ARROW_RE.search(latex):
+        return False
+    t = _STATE_PAREN_RE.sub(" ", _CHEM_WRAP_RE.sub(r"\1", latex))
+    if re.search(r"[_^]\s*\{?\s*[A-Za-z]|[가-힣]|\\text", t) or _GEOMETRY_MARK_RE.search(t):
+        return False
+    words = re.findall(r"[A-Za-z]+", re.sub(r"\\[a-zA-Z]+", " ", t))
+    if not words or not all(all(e in _ELEMENTS for e in re.findall(r"[A-Z][a-z]?|[a-z]", w)) for w in words):
+        return False
+    return bool(re.search(r"[A-Z][a-z]?\s*(?:_\s*\{?\s*\d+\s*\}?)?\s*[A-Z]", t) or _ION_SIGN_RE.search(t))
+
+
 def _looks_chemical(latex: str) -> bool:
     """화학식 경로로 보낼지.
 
@@ -755,7 +775,8 @@ def _looks_chemical(latex: str) -> bool:
     **수학식**이 화학식으로 끌려간다. 반대로 원소 2개를 요구하기만 하면 규정 제2항의
     `H+`(이온) 예시가 빠진다.
     """
-    if not _CHEM_MARK_RE.search(latex or ""):
+    plain = _plain_reaction(latex or "")
+    if not (plain or _CHEM_MARK_RE.search(latex or "")):
         return False
     # ★ 기하 표기 배제 — 점·선분·도형 이름도 로만체(\mathrm)로 적고 그 글자가 원소 기호와
     #   겹친다(P·O·Q·C·N…). `\overline{\mathrm{PQ}}^2 = …`(선분 PQ의 제곱)이나
@@ -768,7 +789,7 @@ def _looks_chemical(latex: str) -> bool:
     ionic = re.search(r"\^\s*\{?\s*[+-]", latex) or re.search(r"_\s*\{?\s*\d", latex)
     # 원소 2개 이상이라도 **화학다운 신호**를 하나는 요구한다 — 반응 화살표, 이온·아래첨자.
     # `\mathrm{AB} \perp \mathrm{CD}` 류가 남는 것을 막는다.
-    reactive = re.search(r"\\xrightarrow|\\longrightarrow|\\rightleftharpoons", latex)
+    reactive = plain or re.search(r"\\xrightarrow|\\longrightarrow|\\rightleftharpoons", latex)
     if n >= 2 and (reactive or ionic):
         return True
     return n >= 1 and bool(ionic) and bool(reactive or n >= 2)
@@ -1108,6 +1129,11 @@ _CMD_ALIAS = {
     r"\propto": "∝",
     r"\oplus": "⊕", r"\ominus": "⊖", r"\otimes": "⊗", r"\odot": "∙",
     r"\ast": "∗", r"\star": "∗",
+    # 엔진이 유니코드 꼴은 아는데 명령 이름을 몰라 ⣿ 로 나가던 셋(#1978). 수학 제60항 7 · 8호(재추출 4141 · 4145행 ≲ = ⠔⠔⠈⠔ ·
+    #   ≺ = ⠔⠔) · 제61항 8호 다(4182~4186행 ⊻ = ⠼⠤). 앞뒤 한 칸은 아래 `_SPACED_OP_RE` 가 넣는다.
+    r"\lesssim": "≲", r"\prec": "≺", r"\veebar": "⊻",
+    # 같은 기호의 다른 명령 이름(#1978): ⊨ ⫤(제60항 6호 4134~4135행) · ←(제10항 3186~3187행) · □ △(제15항 8 · 9호 3513~3518행).
+    r"\vDash": "⊨", r"\Dashv": "⫤", r"\gets": "←", r"\Box": "□", r"\bigtriangleup": "△",
 }
 
 # ── MinerU 백슬래시 유실 복원 (2026-07-21 실측) ──────────────────────────
@@ -1258,6 +1284,108 @@ def _arrow_label(m: re.Match) -> str:
     return _SP + labels.get("overset", "") + _ARROW_CELL[m.group(5)] + labels.get("underset", "") + _SP
 
 
+# 늘인 화살표 `\xrightarrow[아래]{위}` 는 위 · 아래 글자 꼴(`\underset{아래}{\overset{위}{\rightarrow}}`)로 펴서 `_arrow_label` 에
+#   태운다. 0a 의 `\xrightarrow{f}` 규칙은 아래 글자를 버렸다(「수학 점자」 제45항 [붙임] 재추출 3799~3802행 `x⇄^{f}_{g}y` = ⠭⠀⠋⠪⠶⠕⠛⠀⠽).
+#   아래 글자가 없고 위 글자가 한글이 아닌 `\xrightarrow{f}` 는 화학 반응식이 아니면 종전 규칙 그대로 둔다.
+#   오른쪽 화살표는 `\longrightarrow` 로 편다. `\rightarrow` 로 펴면 화학식 판정(_looks_chemical)의 반응 신호가 사라져
+#   `\mathrm{Fe} + \mathrm{S} \xrightarrow{가열} \mathrm{FeS}` 의 + 가 수식 덧셈표로 붙었다(같은 점형 ⠒⠕).
+_XARROW_BASE = {"xrightarrow": "longrightarrow", "xleftarrow": "leftarrow", "xrightleftharpoons": "rightleftharpoons",
+                "xleftrightarrow": "leftrightarrow"}
+_LABEL_BRACE = r"\{((?:[^{}]|\{[^{}]*\})*)\}"            # 중괄호 하나(안에 `\text{…}` 한 겹까지)
+_XARROW_RE = re.compile(r"\\(" + "|".join(_XARROW_BASE) + r")(?![a-zA-Z])\s*(?:\[([^\]]*)\])?\s*" + _LABEL_BRACE)
+
+
+# 같은 위 · 아래 글자의 다른 입력 꼴: `\stackrel{f}{\to}`(= `\overset`)와 화살표 첨자 `x\rightleftarrows^{f}_{g}y`(규정 글자층
+#   3802행 꼴 그대로). 종전에는 ⣿ · 첨자 ⠘ ⠰ 로 나갔다.
+_STACKREL_RE = re.compile(r"\\stackrel(?![a-zA-Z])")
+_ARROW_SCRIPT_RE = re.compile(
+    r"\\(" + "|".join(_ARROW_CELL) + r")(?![a-zA-Z])\s*(?:\^\s*\{([^{}]*)\}(?:\s*_\s*\{([^{}]*)\})?"
+    r"|_\s*\{([^{}]*)\}\s*\^\s*\{([^{}]*)\})")
+
+
+def _arrow_script(m: re.Match) -> str:
+    up, dn = (m.group(2), m.group(3)) if m.group(2) is not None else (m.group(5), m.group(4))
+    arrow = r"\overset{" + up + "}{\\" + m.group(1) + "}"
+    return (r"\underset{" + dn + "}{" + arrow + "}") if dn else arrow
+
+
+def _xarrow_to_labels(latex: str) -> str:
+    if "\\" not in latex:
+        return latex
+    latex = _ARROW_SCRIPT_RE.sub(_arrow_script, _STACKREL_RE.sub(r"\\overset", latex))
+    chem = "\\x" in latex and _looks_chemical(latex)
+
+    def repl(m: re.Match) -> str:
+        if (m.group(1) == "xrightarrow" and not (m.group(2) or "").strip() and not re.search("[가-힣]", m.group(3))
+                and not chem):
+            return m.group(0)
+        arrow = "\\" + _XARROW_BASE[m.group(1)]
+        if m.group(3).strip():
+            arrow = r"\overset{" + m.group(3) + "}{" + arrow + "}"
+        return (r"\underset{" + m.group(2) + "}{" + arrow + "}") if (m.group(2) or "").strip() else arrow
+    return _XARROW_RE.sub(repl, latex) if "\\x" in latex else latex
+
+
+# 화학 반응식 화살표 위 · 아래의 한글은 한글표 ⠸⠷ · 한글 종료표 ⠸⠾ 로 묶어 위는 화살표 앞, 아래는 화살표 뒤에 붙인다(「과학 점자」
+#   제18항 5호, 재추출 4855~4857행). 예 4858~4863행 `N₂ + 3H₂ ⇄(위 고압 · 아래 저압) 2NH₃`
+#   = ⠠⠠⠠⠝⠰⠼⠃⠀⠢⠀⠼⠉⠐⠓⠰⠼⠃⠀⠸⠷⠈⠥⠣⠃⠸⠾⠪⠶⠕⠸⠷⠨⠎⠣⠃⠸⠾⠀⠼⠃⠝⠓⠰⠼⠉⠠⠄. 글자를 식에 둔 채 점역하면 식 전체가 한글 섞인 식으로 읽혀 화학식
+#   구절표 · 숫자 뒤 ⠐ 가 꺼지고 글자 앞뒤에 두 칸이 들었다(#1980). 그래서 글자를 떼고 화살표만 남겨 점역한 뒤, 화살표 점형
+#   둘레에 다시 붙인다. 한글 아닌 글자는 "그 외에는 묶음 괄호 ⠷⠀⠾"(같은 호)다. 한글 글자가 하나도 없는 화살표는 뗀 식이 화학
+#   반응식일 때만 이 길로 뗀다(`CaCO_3 \xrightarrow{\Delta} CaO + CO_2`). 수학 사상 `x→^{f}y` 는 묶음 괄호 없이 화살표에 붙는다
+#   (수학 제45항 [붙임] 3799~3802행, 0a 의 `_arrow_label`). 뗀 식에 한글이 남거나 화살표 점형 수가 식의 화살표 수와 안 맞으면
+#   떼지 않고 종전 길로 간다.
+_KOR_ARROW_LABEL_RE = re.compile(
+    r"[ \t]*\\(underset|overset)\s*" + _LABEL_BRACE + r"\s*\{\s*(?:\\(underset|overset)\s*" + _LABEL_BRACE + r"\s*\{\s*)?"
+    r"\\(" + "|".join(_ARROW_CELL) + r")(?![a-zA-Z])\s*\}(?(3)\s*\})[ \t]*")
+_OVER_UNDER_RE = re.compile(r"\\(?:over|under)set(?![a-zA-Z])")
+_ARROW_TOKEN_RE = re.compile(r"\\(?:" + "|".join(_ARROW_CELL) + r")(?![a-zA-Z])|[→←↔⇄⇌]")
+_ARROW_OUT_RE = re.compile(r"(?<=⠀)(?:⠪⠶⠕|⠪⠒⠕|⠪⠒|⠒⠕)(?=⠀|$)")
+
+
+def _arrow_label_cells(label: str) -> str:
+    label = re.sub(r"\\(?:text|mathrm|textrm)\s*\{([^{}]*)\}", r"\1", label).strip()
+    if not label:
+        return ""
+    if re.search("[가-힣]", label):
+        body = _text_hook(label) if _text_hook is not None else label
+        return "⠸⠷" + body.strip("⠀ ") + "⠸⠾"
+    return "⠷" + convert_latex(label).strip("⠀ ") + "⠾"
+
+
+def _kor_arrow_labels(latex: str) -> str | None:
+    """한글 글자가 든(화학 반응식이면 한글이 아니어도) 화살표 위 · 아래 글자를 떼고 점역한 뒤 화살표 점형 둘레에 붙인다. 못 하면 None."""
+    labels: dict[int, tuple[str, str]] = {}
+    out, pos = [], 0
+    chem = None
+    for m in _KOR_ARROW_LABEL_RE.finditer(latex):
+        lab = {m.group(1): m.group(2)}
+        if m.group(3):
+            if m.group(3) == m.group(1):
+                continue
+            lab[m.group(3)] = m.group(4)
+        if not re.search("[가-힣]", "".join(lab.values())):
+            if chem is None:
+                chem = _looks_chemical(_KOR_ARROW_LABEL_RE.sub(lambda k: " \\" + k.group(5) + " ", latex))
+            if not chem:
+                continue
+        out.append(latex[pos:m.start()])
+        labels[len(_ARROW_TOKEN_RE.findall("".join(out)))] = (lab.get("overset", ""), lab.get("underset", ""))
+        out.append(" \\" + m.group(5) + " ")
+        pos = m.end()
+    rest = "".join(out) + latex[pos:]
+    if not labels or re.search("[가-힣]", rest):
+        return None
+    braille = convert_latex(rest)
+    arrows = list(_ARROW_OUT_RE.finditer(braille))
+    if len(arrows) != len(_ARROW_TOKEN_RE.findall(rest)):
+        return None
+    for k in sorted(labels, reverse=True):
+        a = arrows[k]
+        braille = (braille[:a.start()] + _arrow_label_cells(labels[k][0]) + a.group()
+                   + _arrow_label_cells(labels[k][1]) + braille[a.end():])
+    return braille
+
+
 # ── 유전자형(「과학 점자」 제23항 · 원장 B-22) ─────────────────────────────────────────────
 # 성염색체 · ABO 유전자형(XᴬXᵃ · XᵃY · IᴬIᴮ · AaXᴮY · XᴬXᵃBb)은 대립유전자를 위첨자 ⠘ 로 적고, 바탕 글자의 대문자는
 #   제23항(재추출 4923~4925행) "대문자가 2개 이상 붙어 나올 때에는 대문자 단어표"를 따른다. 예 `RRyy` = `,,rr,'yy`(4933~4934행):
@@ -1312,9 +1440,12 @@ def _genotype(m: re.Match) -> str:
 
 def is_genotype(core: str) -> bool:
     """수식 조각 하나가 통째로 유전자형인가. 글 괄호 안에서는 두 칸 없이 붙여 쓴다(원장 R-104 (나)).
-    빗금으로 이은 연관 유전자(`XᴬXᵃ/Bd/bD`)도 든다. gold 한 쪽에 빗금으로 이은 꼴이 있다."""
+    빗금으로 이은 연관 유전자(`XᴬXᵃ/Bd/bD`)도 든다. gold 생명과학 001 `,,x^,ax^a_/,bd_/b,d`."""
     parts = [p.strip() for p in unicode_scripts_to_latex(core).split("/")]
     return any(_GENO_RE.fullmatch(p) for p in parts) and all(_GENO_RE.fullmatch(p) or _GENE_WORD_RE.fullmatch(p) for p in parts)
+
+
+_UNIT_DOT_RE = re.compile(r"(\\(?:mathrm|text|rm)\s*\{[A-Za-zμΩ]+\}(?:\s*\^\s*(?:\{[^{}]*\}|-?[0-9]))?)\s*(?:∙|\\bullet(?![A-Za-z]))\s*(?=\\(?:mathrm|text|rm)\s*\{)")
 
 
 def _normalize_latex_input(latex: str) -> str:
@@ -1325,6 +1456,14 @@ def _normalize_latex_input(latex: str) -> str:
     """
     s = _CODE_FENCE_RE.sub("", latex)
     s = _MATH_DELIM_RE.sub(" ", s)
+    # 빼기표 U+2212 는 ASCII `-` 로 편다(#1973). 아래 연산 기호 붙임(`_tighten_operator_spacing`)은 ⠔ 로 바뀐 ASCII 빼기만 보고,
+    #   U+2212 는 그 단계에 아직 원문자라 `9 − 3 = 6` 이 ⠼⠊⠀⠔⠀⠼⠉⠒⠒⠼⠋ 로 칸이 남았다. 「한국 점자 규정」 제45항(재추출 2052~2053행)
+    #   `9-3=6` = ⠼⠊⠔⠼⠉⠒⠒⠼⠋. 이 아래 단계의 다른 `−` 처리(음수 · 위첨자 · 이온)는 모두 `-` 와 같게
+    #   본다. 이 앞에 도는 화학 결합선(`bond_chain`)은 ASCII `-` 만 본다(`H−O−H`, 따로).
+    s = s.replace("−", "-")
+    # 로만체 단위 사이 ∙ 는 곱셈점 `·` 이다(#1978, 과학 제31항 5009~5013행 `dyn∙cm²` = …⠙⠽⠝⠐⠉⠍…). 아래 서식 래퍼 단계가
+    #   `\mathrm{N}` 을 `N` 으로 벗기면 일반연산 ∙(수학 제15항 7호 3509~3512행 `a∙b` = ⠁⠀⠸⠲⠀⠃)과 못 가른다.
+    s = _UNIT_DOT_RE.sub(r"\1·", s)
     # 원소·부분집합 기호는 **앞뒤를 붙여** 적는다(「수학 점자」 제60항 1호 가~라 규정
     # 4079~4089행 `A6,M`·`,A4x`·`A.6,A`, 3호 4096~4110행 `,B61,A`·`,A"4,B`).
     # 같은 항 5호(4118~4124행)만 "그 앞뒤를 한 칸씩 띄어 쓴다"(∪ ∩)라 대비가 분명하다.
@@ -1498,7 +1637,21 @@ def _normalize_latex_input(latex: str) -> str:
     # 식 끝에 매달린 합성 ∘: 이항 연산자인데 우변이 없으면 문법적 불능 — MinerU가
     # 인접 장식 원을 \circ로 오인해 붙이는 노이즈(수학2 p034 실측). 좁게 제거.
     s = re.sub(r"\s*∘\s*$", "", s)
-    return s
+    # 부정 기호는 뒤 글자에 붙이고(수학 제61항 1호 재추출 4152~4153행 `P∨¬P` = ⠠⠏⠀⠼⠀⠈⠔⠠⠏), 한정 기호는 변수에 붙인 뒤
+    #   술어 앞을 한 칸 띄운다(9호 4199~4203행 `∀xp(x)` = ⠨⠄⠭⠀⠏⠦⠭⠴). 명령 뒤 LaTeX 토큰 칸이 남아 ⠈⠔⠀⠠⠏ · ⠨⠄⠀⠭⠏… 가 나갔다(#1978).
+    s = re.sub(r"¬[ \t]+(?=[A-Za-z(\\])", "¬", s)
+    s = _QUANT_RE.sub(_quant, s)
+    return _space_spaced_ops(s)
+
+
+# 한정 기호 + 낱 소문자 변수. 변수 뒤에 술어(로마자, 또는 빈칸 뒤 여는 괄호)가 오면 구조 칸을 둔다. `\forall x\in R` 은 칸 없음.
+_QUANT_RE = re.compile(r"(\\(?:forall|exists|nexists)(?![A-Za-z])|[∀∃∄])[ \t]*([a-z])(?:[ \t]+(?=[A-Za-z(])|(?=[A-Za-z]\()|(?![A-Za-z]))")
+
+
+def _quant(m: re.Match) -> str:
+    nxt = m.string[m.end():m.end() + 1]
+    pred = nxt.isalpha() or (nxt == "(" and m.end() > m.end(2))
+    return m.group(1) + ("{}" if m.group(1)[0] == "\\" else "") + m.group(2) + (_SP if pred else "")
 
 
 # 연산·비교 기호 앞뒤 붙임(수학 제45항) 대상. 11e 시점 표기 기준:
@@ -1625,7 +1778,9 @@ _BARE_SQRT_RE = re.compile(r"\\sqrt\s*([A-Za-z0-9])")
 # `\angle`는 0a 단계가 이미 `∠ `로 바꾸므로(공백은 남는다) 점형과 명령 둘 다 본다.
 # 대문자 꼭짓점 앞에서만 지운다 — 일반연산 기호(x ⊕ y, 제15항 "앞뒤 한 칸")는 소문자
 # 변수를 쓰므로 안 걸린다. 실측: 공백을 두는 다른 기하 기호는 코퍼스에 없다.
-_GEOM_CMD_SPACE_RE = re.compile(r"(?:\\(?:angle|triangle)|[∠△])\s+(?=[A-Z])")
+# 빈칸은 평빈칸만 본다. `\s` 는 구조 칸 _SP(\x1f)도 걸어 이항 △(`A\triangle B`, 아래 _SPACED_OP_RE)의 뒤 칸을 지웠다(#1978).
+#   사각형 □ 도 같다(제40항 3764행 `□ABCD` = ⠸⠶⠠⠠⠁⠃⠉⠙). `\square` 는 0a 별칭이 이미 □ 로 폈다.
+_GEOM_CMD_SPACE_RE = re.compile(r"(?:\\(?:angle|triangle)|[∠△□])[ \t]+(?=[A-Z])")
 _GEOM_CMD_SYMBOL = {"\\angle": "∠", "\\triangle": "△"}
 
 
@@ -1638,11 +1793,116 @@ _GEOM_CMD_SYMBOL = {"\\angle": "∠", "\\triangle": "△"}
 # 규정이 **붙여 적으라고 하는** 연산자인데 원문 공백이 남는 자리.
 #   제2항 붙임 곱셈점 `#f"#i` · 제4항 1호 같지않다 `y.33#j` · 제43항 합동 `_+,,ABC77_+,,DEF`
 # 셋 다 예시에 공백이 없다. 반대로 제15항 일반연산(⊕⊖⊗∗∘)과 제29~32항 물결 계열은
-# 규정이 "앞뒤를 한 칸씩 띄어 쓴다"고 하므로 **넣지 않는다**.
+# 규정이 "앞뒤를 한 칸씩 띄어 쓴다"고 하므로 **넣지 않는다**. 그 칸은 아래 _SPACED_OP_RE 가 넣는다.
 # ⚠ 한글 가운뎃점(사회·문화)은 건드리면 안 된다 — 실측 14,031건이다. 그래서 양옆이
 #   영숫자·괄호일 때만 붙인다. 실측 공백 낀 붙임 대상 540건(cdot 282·neq 225·equiv 33).
 _ATTACHED_OP_SP_RE = re.compile(
     r"(?<=[A-Za-z0-9)\]}])[ \t]*(\\cdot|\\neq|\\equiv|·|≠|≡)[ \t]*(?=[A-Za-z0-9(\[{\\])")
+# 위의 거울 짝: 규정이 "그 앞뒤를 한 칸씩 띄어 쓴다"고 한 기호(#1978). 재추출 행 — 수학 제10항 [붙임] 3220(화살표 3225
+#   `X→Y` = ⠠⠭⠀⠒⠕⠀⠠⠽) · 제15항 3485(일반연산 3488 `x⊕y` = ⠭⠀⠸⠢⠀⠽…) · 제29~32항 3694~3705(≈ ≊ ≃ ≅) · 제33항 3710 · 3713
+#   (▷ ◁) · 제60항 5~8호 4119~4145(∪ ∩ ⊢ ⊣ ⊨ ⫤ ≲ ≺) · 제61항 [붙임] 4207(2~8호, 4155 `p→q` = ⠏⠀⠒⠕⠀⠟).
+#   묵자대로 붙여 쓴 LaTeX(`p\to q`)는 명령 뒤 토큰 칸만 남아 ⠏⠒⠕⠀⠟ 로 나갔다. 빈칸 든 입력(`p \to q`)만 맞아 입력 꼴에
+#   따라 점자가 갈렸다. 피연산자 둘 사이에서만 구조 칸 _SP 로 감싼다(평빈칸은 11e `_tighten_operator_spacing` 이 지운다).
+#   0a 끝에서 돈다. ∪ ∩ ⊕ ∧ ∨ ∘ ∙ □ △ 같은 명령은 그 앞 `_CMD_ALIAS` 가 이미 유니코드로 폈다.
+#   ∆(U+2206)는 증분 `∆x` 와 같은 글자라 뺀다. 화학 반응식 화살표는 18-전b `chem_operator_spacing` 이 같은 한 칸을 낸다.
+_SPACED_OP_CMDS = ("to|rightarrow|leftarrow|leftrightarrow|longrightarrow|longleftarrow|longleftrightarrow|"
+                   "Rightarrow|Leftarrow|Leftrightarrow|Longrightarrow|Longleftarrow|Longleftrightarrow|implies|iff|"
+                   "nRightarrow|rightleftarrows|uparrow|downarrow|nearrow|searrow|nwarrow|swarrow|"
+                   "circledcirc|approx|approxeq|simeq|cong|triangleright|triangleleft|vartriangleright|vartriangleleft|"
+                   "rhd|lhd|vdash|dashv|models")
+# 피연산자 끝 글자(왼쪽)와 머리 글자(오른쪽). 절댓값 `|a_n|\to 0`, 줄임표 `A_2\cup\cdots\cup A_n`(제60항 5호 4119행 · 제12항
+#   [붙임 1] 3326행), 부호 `\to +\infty` · `\to\pm\infty`(제51항 3928행 `x→±∞` = ⠭⠀⠒⠕⠀⠢⠔⠿), 도형 머리 `\cong\triangle DEF` ·
+#   `\cong\angle B`(제32항 3703행, 다만 없음)도 피연산자다.
+_SPACED_OP_LEFT = r"A-Za-z0-9)\]}'α-ωΑ-Ω∅∞|⋯"
+_SPACED_OP_RE = re.compile(
+    r"(?<=[" + _SPACED_OP_LEFT + r"])[ \t]*(\\(?:" + _SPACED_OP_CMDS + r")(?![A-Za-z])"
+    r"|[→←↔⇒⇐⇔⇏⇄↑↓↗↘↖↙⊕⊖⊗∗∘◎⦾∙□△≈≊≃≅▷◁⊳⊲∪∩⊢⊣⊨⫤≲≺∧∨⊻])[ \t]*"
+    r"(?=[A-Za-z0-9(\\{\[¬∼α-ωΑ-Ω∅∞⋯∠△□+±∓-])")
+_SPACED_OP_OPERAND_CMDS = frozenset(
+    _n for _g in ("alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi "
+                  "omicron pi rho sigma tau upsilon phi varphi chi psi omega").split()
+    for _n in (_g, _g.capitalize())) | {"emptyset", "varnothing", "infty"}
+_CMD_TAIL_RE = re.compile(r"\\([A-Za-z]+)$")
+# 내부 표지. 밑줄(`_UNDERLINE_RE`)은 본문 뒤에 붙고 분수 분자 재귀가 0a 를 다시 돌 때 그대로 남는다.
+_INNER_MARK = "\\underlinemark{}"
+# 합성함수 피연산자: 함수 이름 f g h · 항등함수 I(역함수 `f^{-1}` · 도함수 `f'` 포함).
+#   아래첨자 이름(`f_1`) · 밑줄 친 이름(`\underline{f}`, 0a 앞쪽이 내부 표지로 바꿨다)도 함수다.
+_FN_TAIL_RE = re.compile(r"(?<![A-Za-z\\])(?:[fghI]|\\underline\s*\{[fghI]\})(?:\^\{[^{}]*\}|\^[0-9]|['′]|_\{?[0-9]+\}?|\\underlinemark\{\})*$")
+# 합성 괄호 무리: 안이 함수 이름 · 역함수 꼬리 · ∘ 뿐이다(`(g∘f)` · `(f^{-1}∘g)`). `(a∘b)` 는 일반연산 괄호다.
+_FN_GROUP_RE = re.compile(r"[fghI∘'′^{}\-0-9_ \t]*∘[fghI∘'′^{}\-0-9_ \t]*")
+_FN_HEAD_RE = re.compile(r"[fghI](?![A-Za-z])")
+# 도형 머리 꼭짓점: 대문자 둘 이상(`ABC` · `A'B'C'` · `A_1B_1C_1`). MinerU 는 꼭짓점을 띄어 내고(`\triangle A D E`) 프라임을
+#   `A^{\prime}` 로 낸다. 빈칸은 평빈칸만 본다(`\s` 는 구조 칸 _SP 도 건다).
+_FIG_HEAD_RE = re.compile(r"[A-Z](?:['′]|\^\{?\\prime\}?|_\{?[0-9]+\}?)*[ \t]*[A-Z]")
+# 단위: 맨 로마자 덩이(`dyn` · `cm`). 로만체 단위 묶음(`\mathrm{N}∙\mathrm{m}`)은 0a 앞쪽 `_UNIT_DOT_RE` 가 본다.
+#   왼쪽 단위에 붙은 거듭제곱 꼬리(`mol^{-1}` · `m^2`)는 걷고 본다.
+_UNIT_TAIL_RE = re.compile(r"(?<![A-Za-z\\])[A-Za-z]+(?=(?:\^(?:\{[^{}]*\}|-?[0-9]))?$)")
+_UNIT_HEAD_RE = re.compile(r"[A-Za-z]+")
+# 명제 변수 하나(`p` · `(p\wedge q)`). ↑ ↓ 가 이 뒤에 오면 논리 연산이다.
+#   소문자 변수에 프라임 · 아래첨자가 붙은 꼴(`p'` · `p^{\prime}` · `p_1`)도 변수 하나다. 대문자 + 첨자(`H_2`)는 분자식이라 뺀다.
+_LONE_TAIL_RE = re.compile(r"(?<![A-Za-z0-9_^}\\])(?:[A-Za-z]|[a-z](?:['′]|\^\{?\\prime\}?|_\{?[0-9]+\}?))$|\)$")
+
+
+def _paren_group(s: str, i: int, step: int) -> str:
+    """s[i] 의 괄호(오른쪽으로 `(`, 왼쪽으로 `)`)와 짝이 되는 괄호 사이 글. 짝이 없으면 빈 글."""
+    op, cl = ("(", ")") if step > 0 else (")", "(")
+    depth = 0
+    for j in range(i, len(s) if step > 0 else -1, step):
+        depth += (s[j] == op) - (s[j] == cl)
+        if depth == 0:
+            return s[min(i, j) + 1:max(i, j)]
+    return ""
+
+
+def _is_composition(pre: str, rest: str) -> bool:
+    """∘ 가 합성인가. 양쪽이 함수(이름 · 역함수 · ∘ 가 든 괄호 무리)다. 0a 앞쪽이 맞춰 둔 함숫값 꼴 `(L∘L)(` 도 합성이다."""
+    if re.search(r"\([A-Za-z]$", pre) and re.match(r"[A-Za-z]\)\s*\(", rest):
+        return True
+    left = _FN_TAIL_RE.search(pre) or (pre.endswith(")") and _FN_GROUP_RE.fullmatch(_paren_group(pre, len(pre) - 1, -1)))
+    rest = re.sub(r"^\\underline\s*\{", "", rest)      # 밑줄 친 함수 이름(`f\circ\underline{g}`)
+    right = _FN_HEAD_RE.match(rest) or (rest.startswith("(") and _FN_GROUP_RE.fullmatch(_paren_group(rest, 0, 1)))
+    return bool(left and right)
+
+
+_OP_WINDOW = 80
+
+
+def _space_spaced_ops(s: str) -> str:
+    def _rep(m: re.Match) -> str:
+        # 앞뒤는 창 하나만 본다(판정은 모두 끝 · 머리 고정이다). 일치마다 앞 전체를 자르면 긴 식에서 제곱 시간이 걸렸다.
+        op, core, rest = m.group(1), s[max(0, m.start() - _OP_WINDOW):m.start()], s[m.end():m.end() + _OP_WINDOW]
+        # 오른쪽 내부 표지는 피연산자가 아니다. 기호 자신에 친 밑줄이라 그대로 둔다(종전 꼴). 왼쪽 표지는 앞 피연산자에 딸린
+        #   밑줄이라 피연산자 끝으로 본다(`\underline{x}\to y` 의 x̲, 제23항 2호 3633~3635행 `X̲` = ⠠⠭⠠⠤).
+        if rest.startswith(_INNER_MARK):
+            return m.group(0)
+        # 도형 머리 △ □ 는 꼭짓점에 붙인다(제40항 1 · 2호 3758~3764행 `△ABC` = ⠸⠬⠠⠠⠁⠃⠉). 앞이 계수(`4\triangle ADE`)여도 같다.
+        #   이항 △ □(제15항 8 · 9호 3517 · 3520행 `x□y` · `A △B=`)는 오른쪽 피연산자가 글자 하나다.
+        if op in ("△", "□") and _FIG_HEAD_RE.match(rest):
+            return op
+        # 합성함수는 앞뒤를 붙인다(제45항 3795~3796행 `(g∘f)(x)=g(f(x))` = ⠦⠛⠸⠴⠋⠴…). 그 밖 ∘ 는 일반연산(제15항 5호 3499 `a∘e`).
+        if op == "∘" and _is_composition(core, rest):
+            return op
+        if op == "∙":
+            # 수 사이 ∙ 는 치식 가운뎃점이다(과학 제26항 4970~4975행 `3∙1∙4∙3`, 붙여 쓴다).
+            if core[-1:].isdigit() and rest[:1].isdigit():
+                return op
+            # 단위 사이 ∙ 는 곱셈점이다(과학 제31항 5009~5013행 `dyn∙cm²` = …⠙⠽⠝⠐⠉⠍…, 수학 제2항 [붙임] 3030~3032행 ⠐).
+            lt, rt = _UNIT_TAIL_RE.search(core), _UNIT_HEAD_RE.match(rest)
+            if lt and rt and max(len(lt.group(0)), len(rt.group(0))) > 1:
+                return "·"
+        # 기체 발생 · 침전 ↑ ↓ 는 분자식에 붙인다(과학 제18항 2호 4824~4833행 `H₂↑` = ⠠⠓⠰⠼⠃⠰⠒⠕). 명제 변수 하나 뒤에서만
+        #   논리 연산(수학 제61항 8호 4192~4196행 `p↓q` = ⠏⠀⠘⠒⠕⠀⠟)으로 띄운다.
+        if op in ("↑", "↓", "\\uparrow", "\\downarrow") and not _LONE_TAIL_RE.search(core):
+            return m.group(0)
+        # 왼쪽 글자가 관계 · 연산 명령 이름의 끝이면 피연산자가 아니다(제43항 3782행 `\equiv\triangle DEF`). 그리스 문자는 피연산자다.
+        cmd = _CMD_TAIL_RE.search(core, max(0, len(core) - 40))
+        if cmd and cmd.group(1) not in _SPACED_OP_OPERAND_CMDS:
+            return m.group(0)
+        return _SP + op + _SP
+
+    return _SPACED_OP_RE.sub(_rep, s)
+
+
 _GREEK_TIGHT_RE = re.compile(r"([α-ωΑ-Ω·])[ \t]+(?=[A-Za-z])")
 # 명령 꼴(`\Delta x`)은 0c 시점에 아직 점형 문자가 아니다. 공백만 지우면 `\Deltax`가 되어
 # 미지 명령으로 사라지므로 유니코드 문자로 바꾸면서 같이 지운다(`\anglePO`와 같은 함정).
@@ -2851,7 +3111,11 @@ def convert_latex(latex: str) -> str:
             return convert_latex(latex)
         finally:
             _MATRIX_CTX.reset(token)
-    latex = latex.translate(_UNI_SPACE_TABLE)
+    latex = _xarrow_to_labels(latex.translate(_UNI_SPACE_TABLE))
+    if "\\" in latex and (re.search("[가-힣]", latex) or _OVER_UNDER_RE.search(latex)):
+        labeled = _kor_arrow_labels(latex)       # 화살표 위 · 아래 한글 · 반응식 글자(과학 제18항 5호)
+        if labeled is not None:
+            return labeled
     latex = _LOG_CAP_PRODUCT_RE.sub(lambda m: m.group(1) + PRODUCT_SEP.join(m.group(2)) + m.group(3), latex)
     # 0-전: MinerU 오독 복원 — _protect_text가 \text 내용을 격리하기 **전에** 고쳐야
     # 훅이 옳은 한글을 점역한다(2026-07-22. 王亡·且="또는" 자형 오독, gold 대조 확정 —
@@ -2874,6 +3138,7 @@ def convert_latex(latex: str) -> str:
         latex = _STATE_PAREN_RE.sub(lambda m: "\\state" + m.group(1) + "{}", latex)
     if _is_chem or _bonds or _formula_like(latex):  # 0-전b: 식 전체 구절표(제4항, T36 ②-b)
         latex, _chem_phrased = mark_chem_phrases(latex)
+    latex = _UNIT_DOT_RE.sub(r"\1·", latex)      # 0-전c. 단위 사이 ∙ → 곱셈점(`\text{kg}∙\text{m}`, 아래 0 이 `\text` 를 걷기 전에)
     latex, _text_store = _protect_text(latex)   # 0.  P2: \text{한글} → 한글 점자 sentinel
     result = _normalize_latex_input(latex)      # 0a. MinerU/마크다운 입력 정규화
     result = _space_kor_text(result, _text_store)  # 0a-후. 수식 속 한글 앞뒤 두 칸(제11항, 정규화 뒤라 행 · 간격 명령이 정리됐다)
@@ -3208,6 +3473,23 @@ def _fold_atoms(expr: str) -> str:
     return _JUDGE_GROUP_RE.sub("\x00", s)             # 남은 괄호 무리는 인수 하나
 
 
+def _one_paren_group(expr: str) -> bool:
+    """식 전체가 소괄호 한 무리인가(ASCII `( )` 또는 1단계 뒤 점형 `⠦ ⠴`). `(a)(b)` 는 아니다."""
+    for _op, _cl in (("(", ")"), ("⠦", "⠴")):
+        if expr.startswith(_op) and expr.endswith(_cl):
+            depth = 0
+            for i, ch in enumerate(expr):
+                if ch == _op:
+                    depth += 1
+                elif ch == _cl:
+                    depth -= 1
+                    if depth == 0 and i < len(expr) - 1:
+                        break
+            else:
+                return True
+    return False
+
+
 def _needs_wrap(expr: str, *, radicand: bool = False, product: bool = True) -> bool:
     """점역자 삽입 묶음 괄호 필요 판정 (수학 제7항 3호·제18항 붙임·제22항 붙임2).
 
@@ -3234,18 +3516,8 @@ def _needs_wrap(expr: str, *, radicand: bool = False, product: bool = True) -> b
     # ASCII ( ) 와 **1단계 이후의 점형 소괄호 ⠦ ⠴ 를 모두** 본다: 6개 호출부 중
     # 0b만 1단계 앞이고 나머지 5개(2·2c·4·8·9)는 뒤라 점형 괄호를 넘긴다.
     # 점형을 안 보던 구판은 x^{(a+b)} → ⠭⠘⠶⠦⠁⠢⠃⠴⠶ 로 묶음이 겹쳤다(2026-07-21).
-    for _op, _cl in (("(", ")"), ("⠦", "⠴")):
-        if expr.startswith(_op) and expr.endswith(_cl):
-            depth = 0
-            for i, ch in enumerate(expr):
-                if ch == _op:
-                    depth += 1
-                elif ch == _cl:
-                    depth -= 1
-                    if depth == 0 and i < len(expr) - 1:
-                        break
-            else:
-                return False
+    if _one_paren_group(expr):
+        return False
     # 단일 원자: 수(소수·자릿점·앞뒤 부호 허용)·문자(첨자 허용)·미분소·단일 명령·sentinel
     if re.fullmatch(r"[+-]?\d+(?:[.,]\d+)*[+-]?", expr):
         return False
@@ -3297,7 +3569,7 @@ def _needs_wrap(expr: str, *, radicand: bool = False, product: bool = True) -> b
     #   규정 제7항 3호(재추출 3149행) · 제6항 2호(3110행) · 지수 [붙임](3540행) · 아래첨자 [붙임](3573행).
     #   절댓값 무리는 인수 하나다. 이미 점형이 된 선분 · 벡터 · 호(`\overline{AE}` → ⠈⠉⠠⠠⠁⠑)도 인수 하나로 센다(#1445) —
     #   안 세던 때는 `2 \overline{AE}` · `2 × DE × BE` 가 수 하나로 잡혀 분수 칸에서 안 묶였다(2027 수학Ⅰ gold `(#b@c,,ae)/#c`
-    #   · 선분 둘의 곱도 마찬가지, 선분 곱 칸 묶음 13 : 반례 0). 점형 덩어리를 통째로 세면 지수 속 로그 머리 ⠸⠠⠆ 까지
+    #   · `(#b*@c,,de*@c,,be)/`, 선분 곱 칸 묶음 13 : 반례 0). 점형 덩어리를 통째로 세면 지수 속 로그 머리 ⠸⠠⠆ 까지
     #   인수가 되어 `2^{\log_{2} x}` 를 묶는다(gold 안 묶음, 해설 5쪽) — 선분 꼴만 센다.
     flat = _SEG_ATOM_RE.sub("\x00", re.sub(r"\|[^|]*\|", "\x00", _fold_atoms(_strip_scripts(expr))))
     factors = [f for f in re.findall(r"\x00|\\[a-zA-Z]+|\d+(?:[.,]\d+)*|[A-Za-zα-ωΑ-Ω]", flat)
@@ -3422,6 +3694,19 @@ def _kor_group(raw: str, braille: str, kor: set) -> str | None:
     return f"{_KOR_GROUP_S}{braille.strip('⠀ ')}{_KOR_GROUP_E}"
 
 
+# 미분소 분모(`dx` · `dx^2` · `dx_1`). 제53항 1호(재추출 3973~3976행) `d(3x+5)/dx` = ⠙⠭⠌⠙⠦⠼⠉⠭⠢⠼⠑⠴ 는 분자를 안 묶는다.
+_DIFF_DEN_RE = re.compile(r"d(?:\^(?:\{[^{}]*\}|[0-9]))?[A-Za-z](?:[_^](?:\{[^{}]*\}|[A-Za-z0-9]))*")
+
+
+def _is_diff_of_group(num_raw: str, den_raw: str) -> bool:
+    """분모가 미분소이고 분자가 미분소 d + 괄호 무리 하나(`d(3x+5)`, 1단계 뒤 점형 괄호 `d⠦…⠴` 도)인가(#1978).
+
+    그 자리만 분자를 한 덩이로 본다. 다른 자리의 `d(…)`(공차 · 거리 d)는 곱이라 제7항 3호(3149행)대로 묶는다.
+    """
+    num, den = re.sub(r"\s+", "", num_raw).lstrip("+-"), re.sub(r"\s+", "", den_raw)
+    return bool(_DIFF_DEN_RE.fullmatch(den)) and num[:2] in ("d(", "d⠦") and _one_paren_group(num[1:])
+
+
 def _apply_fracs(latex: str, kor: set = frozenset()) -> str:
     """\\frac{...}{...} 변환 — 중괄호 중첩 대응 (\\sqrt{...} 안의 \\frac 포함)."""
     result = []
@@ -3437,7 +3722,8 @@ def _apply_fracs(latex: str, kor: set = frozenset()) -> str:
                     _wrap_ins(den) if _needs_wrap(den_raw) or _is_monomial_product(den_raw)
                     or _NEG_DEN_RE.fullmatch(den_raw.strip()) else den)
                 num_wrapped = _kor_group(num_raw, num, kor) or (
-                    _wrap_ins(num) if _needs_wrap(num_raw) or _is_monomial_product(num_raw) else num)
+                    _wrap_ins(num) if (_needs_wrap(num_raw) or _is_monomial_product(num_raw))
+                    and not _is_diff_of_group(num_raw, den_raw) else num)
                 frac = f"{den_wrapped}{_FRACTION_MID}{num_wrapped}"
                 # 범위 없는 Σ 바로 뒤 분수는 묶는다 — 제25항(재추출 3657~3659행) `∑1/n` = `,.S(N/#A)`
                 if re.search(r"\\sum\s*$", "".join(result)):

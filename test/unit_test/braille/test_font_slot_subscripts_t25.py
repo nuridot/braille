@@ -25,7 +25,7 @@ def test_글꼴_칸_첨자를_복원한다(text, cells):
 
 
 def test_아래첨자_2가_사라지지_않는다():
-    assert _b("산소 분자(Oª)이다.") != _b("산소 분자(O)이다.")
+    assert _b("이산화 탄소(COª)이다.") != _b("이산화 탄소(CO)이다.")
 
 
 @pytest.mark.parametrize("text", ["h(x)=(fÁg)(x)", "ESPAÑA 여행", "Álvaro 씨"])

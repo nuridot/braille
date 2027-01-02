@@ -51,9 +51,9 @@ def test_곱은_묶는다_2027_gold(latex, brf):
     (r"\frac{\sqrt{3}}{2}", "#b/>#c"),                            # 근호 하나
     (r"\frac{\sin θ}{\cos θ}", "6c.?/6s.?"),                     # 그리스 글자 인자(formula_opt 정규화 뒤 꼴) — 해설 16 · 18쪽
     (r"\frac{f(x)}{g(x)}", "g8x0/f8x0"),                          # 함수값 f(x) — 7-22 기각 사유
-    (r"\frac{n(A_{3})}{n(A_{6})}", "n8,a;#f0/n8,a;#c0"),          # 원소 개수 n(A) — gold 한 쪽, 수를 바꾼 줄
+    (r"\frac{n(A_{4})}{n(A_{8})}", "n8,a;#h0/n8,a;#d0"),          # 원소 개수 n(A) — 해설 7쪽
     (r"\frac{2}{(2k+1)^{2}}", "8#bk5#a0^#b/#b"),                  # 괄호의 거듭제곱 — 해설 5쪽
-    (r"\frac{\overline{OP}}{\sin\frac{\pi}{4}}", "6s(#d/.p)/@c,,op"),  # sin 인수만 묶음 — 이름 · 수를 바꾼 줄
+    (r"\frac{\overline{OD}}{\sin\frac{\pi}{6}}", "6s(#f/.p)/@c,,od"),  # sin 인수만 묶음 — 해설 36쪽
     (r"\sqrt[3]{n^{\sqrt{2}-1}}", "#c]n^(>#b9#a)"),               # 근호 안 거듭제곱 하나 — 해설 3쪽
 ])
 def test_함수값_하나는_안_묶는다_2027_gold(latex, brf):

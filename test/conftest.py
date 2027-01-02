@@ -41,10 +41,15 @@ _AI_DATA_ONLY = {
 # REGULATION_DROP_PREFIXES). 엔진 쪽 수는 test/test_regulations_copy.py 가 본다.
 _ENGINE_DROPS_ICEB = {
     "test/unit_test/braille/test_rule_registry.py::TestRuleRegistry::test_registry_size",
-    "test/unit_test/braille/test_rule_registry.py::TestSearchOnly::test_검색_전용은_101개",
     # AI #1702 는 ICEB 행을 글 없이 남긴다(64). 엔진 사본은 행째 뺀다(더 좁게). 2026-11-22 동기화에서 들어온 시험
     "test/unit_test/braille/test_rule_registry.py::TestIcebNoText::test_ICEB_조항은_글_없이_행만_둔다",
 }
+
+# 조항이 늘면 AI 쪽 시험 **이름**에 박힌 수가 바뀐다(검색_전용은_101개 → 230개). 이름을 하나씩 적으면
+# 동기화할 때마다 또 깨지므로 이 반은 접두로 통째 건너뛴다. 엔진 쪽 수는 test/test_regulations_copy.py 가 본다.
+_ENGINE_DROPS_ICEB_PREFIX = (
+    "test/unit_test/braille/test_rule_registry.py::TestSearchOnly::test_검색_전용은_",
+)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
@@ -57,7 +62,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(pytest.mark.skip(reason="AI 저장소 app/ 소스를 읽는 시험(AI 쪽에서 돈다)"))
         if item.nodeid in _AI_DATA_ONLY:
             item.add_marker(pytest.mark.skip(reason="AI 저장소 test_data/ 규정쌍을 읽는 시험(AI 쪽에서 돈다)"))
-        if item.nodeid in _ENGINE_DROPS_ICEB:
+        if item.nodeid in _ENGINE_DROPS_ICEB or item.nodeid.startswith(_ENGINE_DROPS_ICEB_PREFIX):
             item.add_marker(pytest.mark.skip(reason="엔진 조항표 사본은 ICEB 조항을 뺀다(test/test_regulations_copy.py 가 엔진 쪽 수를 본다)"))
         if item.nodeid in _BROKEN_IN_AI:
             item.add_marker(pytest.mark.xfail(reason=_BROKEN_IN_AI[item.nodeid], strict=True))

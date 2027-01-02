@@ -6,6 +6,7 @@
 import pytest
 
 from semojum_braille.encoder.translator import translate_plain
+from braille_ascii import ascii_to_unicode
 from semojum_braille.decoder.back import decode
 
 
@@ -32,21 +33,38 @@ def test_첨자_뒤_원소도_대문자(raw, want):
     assert decode(raw) == want
 
 
-@pytest.mark.parametrize("text", ["t_1 구간", "z_1 값"])
-def test_한_글자는_변수라_그대로(text):
+# 숫자 첨자 뒤에는 로마자 종료표를 안 적는다 — 「한글 점자」 제68항 2649~2655행(`0,b;#f`),
+# 「과학 점자」 제7항 6호 4463~4468행. 역방향은 앞에 `)` 를 덧붙이는 결함이 있어(`)t_1 구간`)
+# 이 시험은 소문자로 읽는지만 보고, 결함은 아래 xfail 시험이 지킨다(이슈 #2065).
+# 입력을 `t₁` 꼴로 적은 까닭: 밑줄 꼴(`t_1`)은 정방향이 규정과 다르다(이슈 #2064, test_math_boundary_gap).
+@pytest.mark.parametrize("text,brf,want", [
+    ("t₁ 구간", "0t;#a`@m$3", "t_1 구간"), ("z₁ 값", "0z;#a`$b'", "z_1 값"),
+])
+def test_한_글자는_변수라_그대로(text, brf, want):
     """실측 3,332건 중 묵자가 소문자인 것이 1,707 로 더 많다 — 건드리면 나빠진다."""
-    assert "_1" in decode(translate_plain(text)).lower()
-    assert "T_1" not in decode(translate_plain(text))
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert translate_plain(text) == cells
+    assert want in decode(cells)
 
 
-@pytest.mark.parametrize("text", ["응이 있다", "반응이 일어난다", "대응이"])
-def test_가역_화살표_셀은_한글이다(text):
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="로마자표를 닫는 괄호로 읽는다(이슈 #2065)")
+def test_첨자_달린_홑_글자_앞에_괄호를_안_붙인다():
+    assert decode(ascii_to_unicode("0t;#a`@m$3", backtick="space")) == "t_1 구간"      # 제68항 2649~2655행
+
+
+# 셀은 「한글 점자」 제1~7항 표로 짰다(응 = ㅡ [ + 받침 ㅇ 7)
+@pytest.mark.parametrize("text,brf", [
+    ("응이 있다", "[7o`o/i"), ("반응이 일어난다", "~3[7o`o1sc3i"), ("대응이", "ir[7o"),
+])
+def test_가역_화살표_셀은_한글이다(text, brf):
     """⇄(⠪⠶⠕, 제61항)는 한글 `응이` 와 같은 셀이다.
 
     실측(전 코퍼스 1,131쪽): 이 셀 404건 · 230쪽 중 묵자에 `⇄` 가 있는 쪽 0,
     `응이` 가 있는 쪽 29. 코퍼스에 화학 가역 반응식이 아예 없다.
     """
-    assert decode(translate_plain(text)) == text
+    cells = ascii_to_unicode(brf, backtick="space")
+    assert translate_plain(text) == cells
+    assert decode(cells) == text
 
 
 @pytest.mark.parametrize("raw,want", [

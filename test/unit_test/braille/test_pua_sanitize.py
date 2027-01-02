@@ -5,6 +5,7 @@ raw 코드포인트로 추출한다. 한 글자라도 braillify에 들어가면 
 예외로 요소 전체가 [처리 불가]가 되던 버그를 막는다(빈 결과 금지·요소 격리).
 """
 from semojum_braille.encoder.translator import sanitize_for_braille, translate_tagged_text
+from braille_ascii import ascii_to_unicode
 
 PUA = chr(0xE06D)        # 실제 PUA 글리프(수식 폰트가 쓰는 영역)
 PUA2 = chr(0xE047)
@@ -61,4 +62,6 @@ class TestTranslateNoCrashOnPUA:
     def test_미지문자_글자단위_폴백(self):
         # 정규화로 못 잡는 임의 미지 기호가 섞여도 줄 전체가 깨지지 않음
         out = translate_tagged_text("정상 텍스트 ⌬ 사이 미지기호")
-        assert out and "정상" in str(out) or isinstance(out, str)
+        # 앞뒤 글은 제 점형으로 남는다. 셀은 「한글 점자」 자모 표와 약자 사(제13항) · 정(제17항 882행)으로 짰다
+        assert out.startswith(ascii_to_unicode(".]l7`hna,[h[", backtick="space"))
+        assert out.endswith(ascii_to_unicode("lo`eo.o@oju", backtick="space"))

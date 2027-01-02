@@ -24,17 +24,17 @@ from semojum_braille.decoder.back import _english_line, decode
 
 
 @pytest.mark.parametrize("cells, expected", [
-    # 이슈 #842 가 다룬 꼴(지어낸 줄) — ⠐⠑(ever)가 낱말 중간에 온다
-    (ascii_to_unicode(',:5 ! LETT}S 7 F/ DELIV}$1 H{EV}1', backtick="cell"),
-     "When the letters were first delivered, however,"),
-    ("⠞⠀⠭⠀⠝⠑⠧⠻⠀⠕⠒⠥⠗⠗⠫⠀⠖⠀⠓⠻⠀⠖⠀⠁⠎⠅⠀⠿", "that it never occurred to her to ask for"),
+    # 이슈 #842 본문의 대표 줄(gold 외국어 p016) — ⠐⠑(ever)가 낱말 중간에 온다
+    (ascii_to_unicode(',:5 ! PA9T+S 7 F/ 4COV]$1 H["E1', backtick="cell"),
+     "When the paintings were first discovered, however,"),
+    ("⠞⠀⠭⠀⠝⠐⠑⠀⠕⠒⠥⠗⠗⠫⠀⠖⠓⠍⠀⠖⠇⠕⠕⠅⠀⠿", "that it never occurred to him to look for"),
     ("⠮⠀⠞⠗⠕⠕⠏⠎⠀⠷⠀⠠⠛⠻⠸⠍⠀⠯⠀⠠⠋⠗⠁⠝⠉⠑", "the troops of Germany and France"),
     # 낱말 안 하이픈
-    ("⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠮⠍⠧⠎⠀⠾⠀⠺⠊⠙⠑⠤⠗⠁⠝⠛⠬", "associate themselves with wide-ranging"),
+    ("⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠮⠍⠧⠎⠀⠾⠀⠓⠊⠣⠤⠏⠗⠕⠋⠊⠇⠑", "associate themselves with high-profile"),
     # 낱말 중간 ⠠⠝ = ation (EBAE) — 종전 `informN`
-    ("⠏⠗⠕⠧⠊⠙⠑⠎⠀⠽⠀⠾⠀⠺⠗⠊⠞⠞⠢⠀⠔⠿⠍⠠⠝⠀⠁⠃", "provides you with written information about"),
+    ("⠏⠗⠕⠧⠊⠙⠑⠎⠀⠽⠀⠾⠀⠧⠁⠇⠥⠁⠼⠀⠔⠿⠍⠠⠝⠀⠁⠃", "provides you with valuable information about"),
     # 낱말 앞 로마자표(제29항)는 벗긴다 · 대문자표 붙은 홑 약자 · 작은따옴표 ⠠⠦ ⠴⠄
-    ("⠴⠠⠎⠉⠜⠉⠑⠀⠠⠍⠔⠻⠁⠇⠎⠀⠷⠀⠮⠀⠑⠜⠹", "Scarce Minerals of the earth"),
+    ("⠴⠠⠎⠉⠜⠉⠑⠀⠠⠗⠑⠎⠳⠗⠉⠑⠎⠀⠷⠀⠮⠀⠑⠜⠹", "Scarce Resources of the earth"),
     ("⠠⠦⠀⠋⠁⠮⠗⠀⠺⠁⠎⠀⠁⠀⠞⠂⠡⠻⠲", "His father was a teacher."),
     ("⠮⠀⠺⠕⠗⠙⠀⠠⠦⠕⠧⠻⠃⠕⠕⠅⠴⠄⠀⠔⠀⠮⠀⠏⠁⠎⠎⠁⠛⠑", "the word ‘overbook’ in the passage"),
 ])
@@ -47,11 +47,11 @@ def test_이웃_줄이_영어면_기능어_없는_줄도_문맥으로_읽는다(
     line = "⠠⠒⠞⠗⠕⠇⠇⠬⠀⠠⠊⠙⠑⠁⠲"
     assert _english_line(line) is None
     assert _english_line(line, ctx=True) == "Controlling Idea."
-    para = ("⠠⠕⠏⠻⠁⠞⠬⠀⠉⠕⠌⠎⠀⠙⠗⠕⠏⠏⠫⠀⠹⠊⠗⠞⠽\n"
-            "⠏⠻⠉⠢⠞⠀⠔⠀⠮⠀⠎⠑⠉⠕⠝⠙⠀⠽⠑⠜⠀⠷⠀⠮⠀⠞⠗⠊⠁⠇⠲\n" + line)
+    para = ("⠠⠍⠁⠝⠥⠋⠁⠉⠞⠥⠗⠬⠀⠉⠕⠌⠎⠀⠩⠗⠁⠝⠅⠀⠞⠺⠢⠞⠽\n"
+            "⠏⠻⠉⠢⠞⠀⠔⠀⠮⠀⠋⠊⠗⠌⠀⠽⠑⠜⠀⠷⠀⠮⠀⠏⠇⠁⠝⠲\n" + line)
     assert decode(para).split("\n") == [
-        "Operating costs dropped thirty",
-        "percent in the second year of the trial.",
+        "Manufacturing costs shrank twenty",
+        "percent in the first year of the plan.",
         "Controlling Idea.",
     ]
 
@@ -65,17 +65,17 @@ def test_영어_줄_옆의_한글_줄은_문맥에_끌려오지_않는다():
 @pytest.mark.parametrize("cells, expected", [
     ("⠚⠻⠕⠀⠴⠠⠭⠤⠠⠽⠲⠕⠑⠡", "형이 X-Y이면"),        # 하이픈 뒤 ⠠⠽ 는 ally 가 아니다
     ("⠚⠻⠕⠀⠴⠠⠗⠗⠠⠽⠽⠲⠕⠝", "형이 RrYy이에"),      # 로마자표 런의 낱말 중간 대문자는 진짜다(유전 기호)
-    ("⠴⠕⠝⠇⠽⠀⠼⠁⠊⠋⠚⠎⠂⠀⠞⠕⠲", "only 1960s, to"),  # 낱말 앞 ⠴ 는 by 가 아니라 로마자표(R-77)
+    ("⠴⠕⠝⠇⠽⠀⠼⠁⠊⠋⠚⠎⠂⠀⠞⠕⠲", "only 1960s, to"),  # 낱말 앞 ⠴ 는 by 가 아니라 로마자표(R-77). only 는 통일영어점자 규정 3007행
 ])
 def test_로마자표로_연_런은_종전대로다(cells, expected):
     assert decode(cells).strip() == expected
 
 
 def test_쪽_나눔_form_feed_는_줄_경계다():
-    brf = "! PO/}S T COV}$ ! DOORS\f! PO/}S T COV}$ ! DOORS"
+    brf = "! PA9T+S T ADORN$ ! WALLS\f! PA9T+S T ADORN$ ! WALLS"
     cells = ascii_to_unicode(brf, backtick="cell")
     assert "\f" in cells and "[?" not in cells
-    assert decode(cells).split("\n") == ["the posters that covered the doors"] * 2
+    assert decode(cells).split("\n") == ["the paintings that adorned the walls"] * 2
 
 
 # ── #894 · 쪽 단위 씨앗 ────────────────────────────────────────────────────
@@ -84,12 +84,12 @@ def test_쪽_나눔_form_feed_는_줄_경계다():
 # 전권 실측: 씨앗은 있는데 안 닿은 줄 1,199개 중 **바로 옆인데 안 닿은 것은 0개**다.
 # 제29항 [다만](재추출 1507행)이 단위를 문단으로 두므로 같은 쪽에 씨앗이 둘 이상이면
 # 그 쪽 본문 줄 전부를 문맥 후보로 본다.
-# BRF 줄은 지어낸 영어 문장이다(제29항 [다만] 꼴, 로마자표 없음).
+# BRF 줄은 정답 도서 실물이다(수능특강 영어 body p0016).
 
 # 씨앗 — 혼자서도 엄격 관문을 통과하는 줄 둘. 하나로는 안 연다(아래 시험).
 _SEED = [
-    "s9ce`!`riv}`_h`nev}`froz5`2f`t`w9t}",    # since the river had never frozen before that winter
-    "sl{ly`walk+`>.d`!`quiet`h>b|r`at`dawn",  # slowly walking around the quiet harbour at dawn
+    "s9ce`%e`_h`la/`visit$`!`>ea`\":",      # since she had last visited the area where
+    "awkw>dly`look$`>.d`at`h}",             # awkwardly looked around at her
 ]
 _CHOICE = [
     "#1`3fus$`;|o`pl1s$",                   # ① confused → pleased

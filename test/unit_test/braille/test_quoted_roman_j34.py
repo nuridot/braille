@@ -32,7 +32,7 @@ def test_closing_quote_is_not_a_roman_indicator(cells, want):
     # 런 뒤 ⠴ 가 **진짜 로마자표(단위표)** 인 자리 — 막으면 안 된다.
     ("⠴⠰⠭⠴⠅⠍⠸⠌⠓⠲⠺", "xkm/h의"),
     # 여는 소괄호(⠦⠄)로 연 구간 — 닫는 쪽이 ⠠⠴ 라 이 가드에 안 걸린다.
-    ("⠨⠥⠜⠁⠦⠄⠴⠠⠉⠕⠴⠍⠍⠕⠝⠺⠂⠇⠹", "조약(Commonwealth"),
+    ("⠡⠚⠃⠦⠄⠴⠠⠉⠕⠴⠍⠍⠕⠝⠺⠂⠇⠹", "연합(Commonwealth"),
 ])
 def test_real_roman_indicator_still_opens(cells, want):
     assert decode(cells).strip() == want
